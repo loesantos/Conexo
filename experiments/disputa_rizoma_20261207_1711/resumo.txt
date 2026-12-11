@@ -1,0 +1,24 @@
+Disputa Conexo 4.0 × Rizoma 0.9  (relógio 30+0.3, 100 partidas, 142 min)
+
+Conexo: +25 =55 -20  (52.5% dos pontos)
+Elo do Conexo sobre o Rizoma: +17  (intervalo de 95%: -30 a +65)
+  Conexo de brancas: 28.0/50 (56%)
+  Conexo de pretas : 24.5/50 (49%)
+
+Como terminaram as partidas:
+   47  tripla repetição
+   25  xeque-mate (vitória do Conexo)
+   20  xeque-mate (vitória do Rizoma)
+    3  material insuficiente
+    3  limite de lances
+    2  regra dos 50 lances
+
+Duração média: 78 lances
+Tempo médio por lance: Conexo 0.56 s, Rizoma 0.59 s
+
+Aberturas em que o Conexo foi pior (pontos do Conexo):
+  0.5/2  Italiana, Giuoco Piano
+  0.5/2  Siciliana Rossolimo
+  0.5/2  Índia da dama
+  0.5/2  Catalã
+  0.5/2  Francesa Tarrasch

@@ -1,0 +1,14 @@
+{
+  "Conexo": {
+    "positions": 2000,
+    "top1": 654,
+    "top3": 1216,
+    "mean_query_ms": 0.17081905649956752
+  },
+  "Rizoma": {
+    "positions": 2000,
+    "top1": 855,
+    "top3": 1447,
+    "mean_query_ms": 5.450226709999697
+  }
+}

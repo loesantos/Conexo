@@ -1,0 +1,115 @@
+{
+  "latency": {
+    "20": {
+      "A_old": {
+        "median_ms": 5.75,
+        "p95_ms": 7.31,
+        "max_ms": 8.1,
+        "overrun_pct": 0.0,
+        "mean_depth": 1,
+        "mean_nodes": 45
+      },
+      "B_smart": {
+        "median_ms": 19.8,
+        "p95_ms": 25.36,
+        "max_ms": 25.9,
+        "overrun_pct": 50.0,
+        "mean_depth": 12.03,
+        "mean_nodes": 14112
+      }
+    },
+    "50": {
+      "A_old": {
+        "median_ms": 27.85,
+        "p95_ms": 31.42,
+        "max_ms": 31.5,
+        "overrun_pct": 0.0,
+        "mean_depth": 12.53,
+        "mean_nodes": 19586
+      },
+      "B_smart": {
+        "median_ms": 40.24,
+        "p95_ms": 53.88,
+        "max_ms": 53.97,
+        "overrun_pct": 18.8,
+        "mean_depth": 13.22,
+        "mean_nodes": 33891
+      }
+    },
+    "100": {
+      "A_old": {
+        "median_ms": 66.11,
+        "p95_ms": 81.01,
+        "max_ms": 81.12,
+        "overrun_pct": 0.0,
+        "mean_depth": 13.91,
+        "mean_nodes": 52155
+      },
+      "B_smart": {
+        "median_ms": 65.81,
+        "p95_ms": 100.86,
+        "max_ms": 101.21,
+        "overrun_pct": 15.6,
+        "mean_depth": 14,
+        "mean_nodes": 60736
+      }
+    }
+  },
+  "ablation": {
+    "nodes_4096": {
+      "positions": 256,
+      "A_hits": 130,
+      "B_hits": 130,
+      "C_hits": 133,
+      "A_equals_B": true,
+      "A_vs_C_diff": 16
+    },
+    "movetime_100": {
+      "A": {
+        "hits": 34,
+        "mean_depth": 12.17,
+        "mean_nodes": 62564,
+        "median_ms": 69.1
+      },
+      "B": {
+        "hits": 36,
+        "mean_depth": 12.2,
+        "mean_nodes": 66602,
+        "median_ms": 69.9
+      },
+      "C": {
+        "hits": 34,
+        "mean_depth": 12.19,
+        "mean_nodes": 64222,
+        "median_ms": 76.4
+      },
+      "D": {
+        "hits": 36,
+        "mean_depth": 12.25,
+        "mean_nodes": 68778,
+        "median_ms": 79.4
+      }
+    }
+  },
+  "h3_search": {
+    "policy_0_1": 130,
+    "policy_multipv": 131
+  },
+  "smp_bench10": {
+    "1": {
+      "nodes": 583227,
+      "time_ms": 492,
+      "nps": 1185420
+    },
+    "2": {
+      "nodes": 692705,
+      "time_ms": 361,
+      "nps": 1918850
+    },
+    "4": {
+      "nodes": 1116920,
+      "time_ms": 422,
+      "nps": 2646729
+    }
+  }
+}

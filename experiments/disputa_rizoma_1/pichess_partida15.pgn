@@ -1,0 +1,20 @@
+[Event "PiChess — partida local"]
+[Site "Local"]
+[Date "2026.12.05"]
+[Round "-"]
+[White "Conexo 3.0"]
+[Black "Rizoma 0.9"]
+[Result "0-1"]
+
+1. e4 c5 2. c3 d5 3. exd5 Qxd5 4. Nf3 Nc6 5. d4 Nf6 6. Be2 e6 7. O-O Be7 8. c4
+Qf5 9. Bd3 Qh5 10. dxc5 O-O 11. Nc3 Rd8 12. Ng5 Qxd1 13. Rxd1 Bxc5 14. Be3 Bxe3
+15. fxe3 Bd7 16. Be2 Kf8 17. Nce4 Nxe4 18. Nxe4 Ne5 19. Ng5 Ke7 20. Rd4 Nc6 21.
+Rd2 Be8 22. Rad1 Rxd2 23. Rxd2 h6 24. Nf3 Rc8 25. Kf2 Nb8 26. b4 g6 27. e4 a5
+28. a3 b6 29. e5 Bc6 30. b5 Bxf3 31. gxf3 Nd7 32. Rd6 Rc5 33. h4 Rxe5 34. Rc6
+Rc5 35. Kf1 Rxc6 36. bxc6 Nc5 37. f4 Kd6 38. Kf2 Kxc6 39. Ke3 Kd6 40. Kd4 Nd7
+41. h5 e5+ 42. fxe5+ Nxe5 43. hxg6 Nc6+ 44. Kc3 fxg6 45. Bd1 h5 46. Be2 Kc5 47.
+a4 Ne5 48. Kd2 Kd4 49. Ke1 h4 50. Kf1 Ke3 51. Bd1 Nxc4 52. Bg4 Ne5 53. Be6 g5
+54. Kg2 Kd3 55. Bc8 Kc3 56. Ba6 g4 57. Bb5 Kd4 58. Kh1 Ke3 59. Kg1 Kf3 60. Ba6
+Kg3 61. Kh1 Kf2 62. Bb5 g3 63. Bf1 Nd7 64. Bh3 Nc5 65. Bg2 Nxa4 66. Bb7 Nc3 67.
+Bg2 b5 68. Bh3 b4 69. Bf1 a4 70. Bh3 a3 71. Bg2 a2 72. Bf1 b3 73. Bc4 a1=Q+ 74.
+Bf1 Qxf1# 0-1

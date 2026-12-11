@@ -1,0 +1,28 @@
+{
+  "policy_2000": {
+    "top1": 295,
+    "top3": 639,
+    "mean_query_ms": 0.14762032099679345
+  },
+  "ablation_4096": {
+    "v1_baseline": 130,
+    "cnx3_raw": 126,
+    "cnx3_tree_pol": 125,
+    "cnx3_full_30": 122,
+    "cnx3_full_crown": 123
+  },
+  "match_vs_01": {
+    "wins": 0,
+    "draws": 4,
+    "losses": 4,
+    "score": 2.0,
+    "total": 8
+  },
+  "match_vs_rizoma": {
+    "wins": 0,
+    "draws": 0,
+    "losses": 8,
+    "score": 0.0,
+    "total": 8
+  }
+}

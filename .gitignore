@@ -1,0 +1,26 @@
+# Build & binários compilados
+/conexo
+/build/
+*.o
+*.d
+*.so
+*.gcda
+*.gcno
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Modelos intermediários de gerações anteriores (mantidos apenas localmente)
+models/conexo2.nnue
+models/conexo3.nnue
+models/conexo4.nnue
+
+# Checkpoints pesados de treino, caches e logs locais
+experiments/*.pt
+experiments/*.npz
+experiments/*.bin
+experiments/*.log
+experiments/policy_v2_cnx5.txt
+experiments/policy_multipv.txt

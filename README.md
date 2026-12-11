@@ -1,0 +1,116 @@
+# Conexo 5.0
+
+Motor UCI de xadrez neural em C++17 para CPU (otimizado para **AVX-512 VNNI**), combinando uma **NNUE profunda esparsa (`CNX5 H1=768`)**, uma **política neural híbrida inspirada em Métodos de Lattice-Boltzmann em meios porosos (`LBM-BounceBack`)** + **DeepSets (`CONEXO2`)**, e busca alfa-beta moderna (**`SearchV6 + SmartTime v2`**).
+
+Os pesos de produção do **Conexo 5.0** acompanham o repositório (~12 MB no total) — basta clonar e compilar para jogar.
+
+---
+
+## Compilação e Execução Rápida
+
+Requer `g++` (ou `clang++`) com suporte a C++17 em Linux (compilação nativa via `-march=native`).
+
+```bash
+# Compilação padrão rápida
+make -j4
+
+# Compilação otimizada com PGO + LTO (recomendada para força máxima)
+make pgo
+
+# Iniciar o Conexo 5.0 em modo UCI (usado por GUIs como PiChess, Cutechess, Arena, etc.)
+./iniciar_conexo.sh
+```
+
+Para validar integridade, gerador de lances e paridade SIMD bit a bit:
+
+```bash
+make test                  # smoke.py (UCI + política) + 20 posições de perft
+./conexo --cnx5 nnuecheck  # 15.278 verificações: acumulador incremental + AVX-512 VNNI vs escalar (0 erros)
+./conexo --cnx5 bench 10   # benchmark de nós e NPS
+```
+
+---
+
+## Arquitetura do Conexo 5.0
+
+### 1. Rede de Valor — `CNX5` (`models/conexo5.nnue`, 9,2 MB)
+* **Topologia:** `6144 (8 King Buckets + espelhamento horizontal) → 768×2 (Pairwise ReLU×ReLU → 768 uint8) → L2(32, SCReLU) → L3(32, CReLU) → 1 + Skip`, com **8 buckets de saída** por contagem de material (`QA=127, QW=64, SCALE=400`).
+* **Kernel C++ de alto desempenho (`src/nnue.cpp`):**
+  * **Finny Table** + atualizações incrementais *lazy* (`update_persp` desenrolado 2× com alinhamento de 64 bytes).
+  * **NNZ Sparse L2 (estilo Stockfish):** detecta quads de 4 bytes não-nulos via `_mm256_cmpneq_epi32_mask` + tabela *lookup* de 256 entradas, pulando ~60–75% das multiplicações nulas da ativação Pairwise em 4 acumuladores `vpdpbusd` desenrolados.
+  * **Camada `L4` em uma única instrução `_mm256_dpbusd_epi32`** sem ida à stack.
+* **Treinamento:** 480M posições com ênfase em finais (`buckets 0..2`) e *pairwise ranking loss* sobre pares irmãos Stockfish MultiPV (`train/train_cnx5.py`).
+
+### 2. Política Neural Híbrida na Raiz — `LBM-BounceBack` + `CONEXO2`
+* **`LBM-BounceBack` (`models/lbm_policy.bin`, 1,6 MB):** arquitetura neural original para xadrez inspirada em **Métodos de Lattice-Boltzmann (LBM)** para escoamento em meios porosos — combina propagação direcional nos 8 raios do tabuleiro com **reflexão parcial (*Partial Bounce-Back*)** de estabilidade garantida ($\tau + (1-\tau)|r| < 1$), saltos de cavalo e produto de colisão entre raios opostos ($f_{s,2a} \odot f_{s,2a+1}$). Inferência C++ quantizada `uint8 × int8` em AVX-512 VNNI a **1,72 ms/posição** (detalhes completos em [Relatorio_LBM_BounceBack.md](Relatorio_LBM_BounceBack.md)).
+* **`CONEXO2` DeepSets (`models/policy_v2.txt`, 385 KB):** rede invariante a permutações sobre os lances legais com 128 *features* relacionais/táticas (`128 → 128 + SetPool(max, mean) → 64 → 1`, **0,34 ms/posição**).
+* **Fusão híbrida `log_softmax` (`LbmWeight=50`):** **40,95% top-1** e **70,30% top-3** na validação *held-out* de 2.000 posições Stockfish MultiPV (~1,90 ms/posição na raiz).
+
+### 3. Busca & Relógio — `SearchV6` + `SmartTime v2`
+* **Geração em estágios (`MovePicker`):** `TT → Good Captures / Queen Promos → Killers / Countermove → Quiets / Underpromos → Bad Captures`, com `is_pseudo_legal()` e cálculo preguiçoso de ameaças (`compute_enemy_threats()`).
+* **Heurísticas e podas calibradas:** PVS, tabela de transposição *lockless* XOR 64-bit com `__builtin_prefetch`, Lazy SMP diversificado (1–8 threads), *Continuation History* 1/2/4-ply, *Capture History*, *Threat-Aware LMR*, *Cut-Node LMR*, *ProbCut*, *Razoring*, *Singular / Double / Negative Extensions*, e adaptação online multi-chave (*Pawn / Non-Pawn / Minor Correction History* + *Fast-Weights*).
+* **Especialização para finais (`SearchV6`):**
+  * **Null-Move Verification** contra *zugzwang* em finais (`<= 1` peça não-peão) e `depth >= 12`.
+  * **Consciência de peões passados (`PassedSpan` O(1)):** ordenação, proteção contra podas/LMR e extensão seletiva na 7ª fileira em finais (`<= 12` peças).
+  * **Escala de finais teóricos** (bispos de cores opostas, fortalezas sem peões como `KRB/KRN vs KR`, rampa de 50 lances).
+* **`SmartTime v2`:** orçamento dinâmico por fase da partida, saída imediata em lance único, e escalonamento por estabilidade de melhor lance (*node fraction* + mudanças de PV) e *falling eval*.
+
+---
+
+## Resultados e Benchmarks
+
+Medições realizadas em CPU de laptop **Intel Core i5-1035G1** (4C/8T, AVX-512 VNNI).
+
+### Velocidade (PGO + LTO)
+* **1 thread (`bench 10`, `CNX5 H1=768`):** ~`684k–763k NPS`
+* **4 threads (`bench 11`, `CNX5 H1=768`):** ~`1,59–1,76 MNPS`
+
+### Partidas e Disputas Oficiais
+
+| Confronto | Controle | Resultado do Conexo | Registro |
+| --- | --- | --- | --- |
+| Conexo 4.0 vs **Rizoma 0.9** (100 partidas) | `30+0.3s` | **52.5 / 100** (`+25 =55 -20`, `+17 Elo`) | [disputa_rizoma_20261207_1711](experiments/disputa_rizoma_20261207_1711/resumo.txt) |
+| Conexo 5.0 (PGO) vs **Rizoma 0.9** (16 partidas, 1T) | `100 ms/lance` | **10.0 / 16** (`+7 =6 -3`, ~`+89 Elo`) | [opt_cnx5_vs_rizoma.pgn](experiments/opt_cnx5_vs_rizoma.pgn) |
+| Conexo 5.0 (PGO) vs **Stockfish 16 (3000 Elo)** (100 partidas) | `30+0.3s` | **55.5 / 100** (`+34 =43 -23`, **`+38 Elo` → ~3038 Elo**) | [disputa_stockfish_20261209_1912](experiments/disputa_stockfish_20261209_1912/resumo.txt) |
+| Conexo 5.0 (`SearchV6 + SmartTime v2`) vs `SearchV5` (16 partidas, 1T) | `10+0.1s` | **9.5 / 16** (`+5 =9 -2`, ~`+66 Elo`, `0` flags) | [ab_v6_vs_v5_clock.pgn](experiments/ab_v6_vs_v5_clock.pgn) |
+| Conexo 5.0 (`SearchV6 + SmartTime v2`) vs **Stockfish 16 (3100 Elo)** (8 partidas, 1T) | `10+0.1s` | **4.0 / 8** (`+2 =4 -2`, **`50%`**, `0` flags) | [v6_vs_sf3100_clock.pgn](experiments/v6_vs_sf3100_clock.pgn) |
+
+---
+
+## Presets, Comandos e Opções UCI
+
+| Comando / Opção | Descrição |
+| --- | --- |
+| `./iniciar_conexo.sh` / `./conexo --cnx5` | Inicia o **Conexo 5.0** completo (`conexo5.nnue` + híbrido `LBM-BounceBack` + `Policy v2` + `SearchV6` + `SmartTime v2`). |
+| `./conexo` | Modo clássico compatível com a linha de base **Conexo 0.1** (`models/value.nnue` + `models/policy.txt`, usado por `tests/smoke.py`). |
+| `setoption name Threads value N` | Número de threads Lazy SMP (`1..8`). |
+| `setoption name Hash value MB` | Tamanho da tabela de transposição (`1..4096` MiB, padrão `64`). |
+| `setoption name LbmWeight value W` | Peso do `LBM-BounceBack` na fusão com `CONEXO2` (`0..100`, padrão `50`). |
+| `setoption name SearchV6 value true/false` | Liga/desliga `SearchV6` + `SmartTime v2` (para testes A/B controlados). |
+| `policy` / `eval` / `d` | Inspeciona a política da raiz, avaliação NNUE/clássica ou o tabuleiro atual. |
+| `./conexo --cnx5 nnuecheck` | Verifica paridade bit a bit (incremental vs recálculo integral e AVX-512 VNNI vs escalar). |
+
+---
+
+## Estrutura do Projeto
+
+```text
+Conexo/
+├── src/                        # Motor C++17 (bitboard, movegen, nnue, lbm_policy, policy, search, tt, uci)
+├── models/                     # Pesos prontos para uso (conexo5.nnue, lbm_policy.bin, policy_v2.txt + baseline v1)
+├── train/                      # Pipelines PyTorch CUDA (CNX5, LBM-BounceBack, Policy v2) e scripts noturnos
+├── tests/                      # Suíte de regressão UCI (smoke.py), perft (perft_test.py) e match_pichess.py
+├── experiments/                # Scripts de benchmark/disputa e PGNs/resumos dos confrontos
+├── iniciar_conexo.sh           # Lançador padrão do Conexo 5.0
+├── Makefile                    # Alvos: conexo (padrão), pgo (PGO+LTO), test, clean
+├── Relatorio_LBM_BounceBack.md # Relatório técnico detalhado da arquitetura LBM-BounceBack
+├── Projeto_Conexo_0_2.md       # Documento de arquitetura e plano de evolução do projeto
+└── LICENSE                     # GPL-3.0-or-later
+```
+
+---
+
+## Créditos e Licença
+
+Distribuído sob a licença **GPL-3.0-or-later** (veja [LICENSE](LICENSE)).  
+O núcleo inicial em C++ derivou do **Projeto Rizoma** (GPL-3.0-or-later), evoluindo independentemente para as arquiteturas `CNX2–CNX5`, política `LBM-BounceBack`, `CONEXO2` DeepSets, `SearchV4–V6` e otimizações AVX-512 VNNI/NNZ. Os treinamentos utilizaram avaliações públicas do Lichess / Stockfish.

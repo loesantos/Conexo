@@ -1,0 +1,173 @@
+[Event "PiChess — partida local"]
+[Site "Local"]
+[Date "2026.12.06"]
+[Round "1"]
+[White "Conexo 4.0"]
+[Black "Rizoma 0.9"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3
+Na5 9. Bc2 d6 10. d4 Bb7 11. Nbd2 Nd7 12. b4 Nc4 13. Nxc4 bxc4 14. a4 a5 15. b5
+Nb6 16. dxe5 dxe5 17. Qxd8 Bxd8 18. Nxe5 Bf6 19. f4 Bxe5 20. fxe5 Bc8 21. Kf2
+Be6 22. Bf4 Nd7 23. Rad1 Rfd8 24. Rd4 Nc5 25. h4 h6 26. h5 Re8 27. Ke3 Nb3 28.
+Rd5 g5 29. hxg6 fxg6 30. Bg3 Rab8 31. Red1 g5 32. Rh1 Kg7 33. Bd1 Red8 34. Bf3
+h5 35. Rhd1 Rf8 36. Bxh5 Rfc8 37. Be2 Kf8 38. Rf1+ Ke7 39. Rf6 Bxd5 40. exd5 Nc5
+41. Bh5 Rh8 42. Rf7+ Kd8 43. e6 Ra8 44. Bg6 Rh6 45. Bxc7+ Ke8 46. Bd6 Nxe6 47.
+dxe6 Rh3+ 48. gxh3 Ra6 49. Rf8# 1-0
+
+
+[Event "PiChess — partida local"]
+[Site "Local"]
+[Date "2026.12.06"]
+[Round "2"]
+[White "Rizoma 0.9"]
+[Black "Conexo 4.0"]
+[Result "1/2-1/2"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Bc5 6. c3 Ba7 7. d4 O-O 8. Bg5
+h6 9. Bh4 d6 10. Bxc6 bxc6 11. dxe5 dxe5 12. Qxd8 Rxd8 13. Nxe5 g5 14. Bg3 Bb7
+15. Nc4 Nxe4 16. Nba3 Nxg3 17. hxg3 Bc5 18. Na5 Bxa3 19. bxa3 Rab8 20. Rab1 Ba8
+21. Nb3 c5 22. Nxc5 a5 23. c4 Rxb1 24. Rxb1 Bc6 25. Na6 Rd4 26. Rc1 Rd3 27. Nxc7
+Rxa3 28. Rc2 Rd3 29. g4 Ba4 30. Rc1 Ra3 31. Nd5 Rxa2 32. c5 Rd2 33. Ne3 Bc6 34.
+Nc4 Rd5 35. Nxa5 Bd7 36. f3 Be6 37. Nb7 Kf8 38. c6 Ke7 39. Nc5 Bc8 40. Ne4 f5
+41. gxf5 Bxf5 42. g4 Bc8 43. Kf2 Re5 44. Ke3 Re6 45. Kd4 Kd8 46. c7+ Ke7 47. Rc3
+Ra6 48. Kc4 Ra5 49. Kb4 Ra1 50. Rc6 Kd7 51. Rxh6 Kxc7 52. Nxg5 Rc1 53. Ne6+ Kd7
+54. f4 Kd6 55. Nc5+ Kd5 56. Rh5+ Kc6 57. Nd3 Rc2 58. g5 Bf5 59. Ne5+ Kd5 60. g6
+Be6 61. g7 Rg2 62. Ng6+ Kd4 63. Rg5 Rxg5 64. fxg5 Ke4 65. Nf8 Bg8 66. Nd7 Kf5
+67. Kc5 Kxg5 68. Kd6 Kg6 69. Ne5+ Kxg7 70. Nd7 Bc4 71. Ke5 Kf7 72. Kd4 Be6 73.
+Ne5+ Kf6 74. Nd3 Kg5 75. Ke3 Kf5 76. Nb2 Bb3 77. Nd3 Kf6 78. Kd4 Kf5 79. Ke3 Kf6
+80. Kd4 Kf5 81. Ke3 1/2-1/2
+
+
+[Event "PiChess — partida local"]
+[Site "Local"]
+[Date "2026.12.06"]
+[Round "3"]
+[White "Conexo 4.0"]
+[Black "Rizoma 0.9"]
+[Result "0-1"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 exd5 5. Bg5 c6 6. e3 h6 7. Bh4 Be7 8. Bd3
+O-O 9. Nge2 Nbd7 10. O-O Re8 11. f3 b5 12. Qc1 a5 13. Ng3 Nf8 14. Nf5 Bxf5 15.
+Bxf5 a4 16. Ne2 Qb6 17. Bf2 c5 18. dxc5 Bxc5 19. Nd4 b4 20. Qd2 g6 21. Rac1 Bxd4
+22. exd4 gxf5 23. Qxh6 Re2 24. Rfe1 Rxf2 25. Qg5+ Ng6 26. Kxf2 Qxd4+ 27. Qe3 Qf4
+28. Qxf4 Nxf4 29. Red1 Ne6 30. h4 Kg7 31. Rc6 d4 32. Rd2 Nd5 33. Rd6 Ra5 34. Rc2
+Ne3 35. Rc8 a3 36. b3 Nd1+ 37. Kg3 f4+ 38. Kh2 Re5 39. Rd7 Re2 40. Re8 Kf6 41.
+h5 Ne3 42. Rg8 Ng5 43. h6 Nxf3+ 44. Kh3 Ng5+ 45. Rxg5 Kxg5 46. g3 fxg3 47. Kxg3
+Kxh6 48. Kf3 Rxa2 49. Rxf7 Rd2 50. Rb7 a2 51. Rb6+ Kg5 52. Rb8 a1=R 53. Rxb4 Nf5
+54. Rb8 d3 55. Rg8+ Kf6 56. Rd8 Rf1+ 57. Ke4 Re1+ 58. Kd5 Rc2 59. Rf8+ Kg5 60.
+Ra8 d2 61. Ra1 Rxa1 62. Ke6 Re1+ 63. Kf7 Re7+ 64. Kg8 Rc8# 0-1
+
+
+[Event "PiChess — partida local"]
+[Site "Local"]
+[Date "2026.12.06"]
+[Round "4"]
+[White "Rizoma 0.9"]
+[Black "Conexo 4.0"]
+[Result "0-1"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 exd5 5. Bg5 c6 6. e3 h6 7. Bh4 Bd6 8. Bd3
+O-O 9. Nge2 Re8 10. h3 Nbd7 11. O-O Nf8 12. Qc2 a5 13. a3 Bd7 14. Na4 Ne6 15.
+Nc5 Bc8 16. Nxe6 Rxe6 17. Nc3 g5 18. Bg3 Bxg3 19. fxg3 Rxe3 20. Rad1 Qe7 21. Qf2
+Nh5 22. Rfe1 Rxe1+ 23. Rxe1 Be6 24. Na4 Qf6 25. Nc5 Qxf2+ 26. Kxf2 Ng7 27. Nxb7
+Bf5 28. Bf1 a4 29. g4 Rb8 30. Nc5 Rxb2+ 31. Re2 Rxe2+ 32. Kxe2 Bc8 33. Nxa4 Ba6+
+34. Kf2 Bxf1 35. Kxf1 Ne6 36. Nb6 Nxd4 37. a4 Nb3 38. Ke2 Kf8 39. Kd3 Ke7 40.
+Kc3 Nc5 41. Kb4 Na6+ 42. Ka5 Nb8 43. Kb4 Kd6 44. Nc8+ Kd7 45. Nb6+ Kc7 46. a5
+Na6+ 47. Kb3 Nc5+ 48. Kc3 Kd6 49. g3 Ne4+ 50. Kd4 c5+ 51. Ke3 Kc6 52. Nc8 Kb5
+53. Ne7 Nf6 54. Nf5 Ng8 55. Nd6+ Kxa5 56. Nxf7 Kb4 57. Kd2 c4 58. h4 Kb3 59.
+hxg5 hxg5 60. Kc1 Nf6 61. Nxg5 Nxg4 62. Ne6 Ne5 63. Kb1 Kc3 64. Nf4 d4 65. Ne2+
+Kd3 66. Nxd4 Kxd4 67. g4 Nxg4 68. Ka2 Kc3 69. Ka3 Nf6 70. Ka4 Nd5 71. Ka3 Kd3
+72. Kb2 Kd2 73. Ka3 Kc2 74. Ka4 Kb2 75. Ka5 Kb3 76. Kb5 c3 77. Kc6 c2 78. Kxd5
+c1=Q 79. Kd6 Ka4 80. Kd7 Qh6 81. Ke7 Qg5+ 82. Kf7 Kb5 83. Ke8 Qg7 84. Kd8 Kb6
+85. Ke8 Kc6 86. Kd8 Qf8# 0-1
+
+
+[Event "PiChess — partida local"]
+[Site "Local"]
+[Date "2026.12.06"]
+[Round "5"]
+[White "Conexo 4.0"]
+[Black "Rizoma 0.9"]
+[Result "0-1"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 Nc6 6. Bg5 e6 7. Qd2 Be7 8.
+O-O-O O-O 9. f4 Nxd4 10. Qxd4 h6 11. h4 Qb6 12. Qd2 Rd8 13. Qe1 Bd7 14. e5 dxe5
+15. fxe5 hxg5 16. hxg5 Ng4 17. Kb1 Nf2 18. Bd3 Bc6 19. Bh7+ Kf8 20. Rxd8+ Rxd8
+21. Rf1 Ba3 22. b3 Bb4 23. g6 Rd1+ 24. Qxd1 Nxd1 25. Nxd1 Qd4 26. Nb2 Be4 27. a3
+Bxc2+ 28. Kxc2 Qd2+ 29. Kb1 Bc3 30. Rxf7+ Ke8 31. Rf2 Qxf2 32. Nc4 Qxg2 33. Kc1
+Bxe5 34. Bg8 Qxg6 35. Kd2 Qg3 36. Ke2 Qg2+ 37. Ke3 Qh3+ 38. Ke2 Kf8 39. Nxe5
+Qh2+ 40. Kd3 Qxe5 41. Bh7 Qg3+ 42. Kd4 Qxb3 43. Bd3 Qxa3 44. Ke3 Qc1+ 45. Kf3
+Ke7 46. Be2 Kf6 47. Ke4 Qc3 48. Bd3 Qd2 49. Bc4 g5 50. Kf3 Qc3+ 51. Kg2 Qxc4 52.
+Kf2 b5 53. Ke3 b4 54. Kd2 Qc3+ 55. Ke2 Qc2+ 56. Ke3 a5 57. Kf3 Qd3+ 58. Kg2 Qe2+
+59. Kh1 b3 60. Kg1 b2 61. Kh1 b1=Q# 0-1
+
+
+[Event "PiChess — partida local"]
+[Site "Local"]
+[Date "2026.12.06"]
+[Round "6"]
+[White "Rizoma 0.9"]
+[Black "Conexo 4.0"]
+[Result "1/2-1/2"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Bc4 e6 7. g4 b5 8. Bb3 h6
+9. a3 Nbd7 10. Qe2 Bb7 11. f3 Rc8 12. Be3 Qa5 13. Qd2 Be7 14. O-O-O Ne5 15. h4
+d5 16. exd5 b4 17. Ba4+ Kf8 18. axb4 Bxb4 19. Nb3 Qxa4 20. Nxa4 Bxd2+ 21. Nxd2
+Nxd5 22. Bd4 Nd3+ 23. Kb1 Bc6 24. Nc5 Nxc5 25. Bxc5+ Kg8 26. h5 Kh7 27. Ne4 Nf6
+28. Nxf6+ gxf6 29. Rd3 Bb5 30. Rc3 Rhd8 31. b4 Rd5 32. Kb2 a5 33. Ra1 axb4 34.
+Bxb4 Bc4 35. Ra5 Rb8 36. Rxd5 exd5 37. Ka3 Ra8+ 38. Kb2 Rb8 39. Ka3 Ra8+ 40. Kb2
+Rb8 1/2-1/2
+
+
+[Event "PiChess — partida local"]
+[Site "Local"]
+[Date "2026.12.06"]
+[Round "7"]
+[White "Conexo 4.0"]
+[Black "Rizoma 0.9"]
+[Result "1/2-1/2"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. Nf3 O-O 6. h3 e5 7. d5 a5 8. Bg5 Na6
+9. Nd2 h6 10. Be3 Nh7 11. g4 a4 12. Rb1 f5 13. exf5 gxf5 14. gxf5 Bxf5 15. Rc1
+a3 16. b3 Kh8 17. Bg2 Nf6 18. Nde4 Nb4 19. Qe2 Bh7 20. Rd1 Qe7 21. Rd2 Rg8 22.
+Bf3 b5 23. cxb5 Qd7 24. Bg4 Qe8 25. Qc4 Nxe4 26. Nxe4 Qg6 27. f3 h5 28. Qxb4 Bh6
+29. Qc3 Raf8 30. Rdh2 Bf4 31. Bxf4 Rxf4 32. Re2 Qh6 33. Be6 Rgf8 34. Rf1 Qg7 35.
+Qd3 Bxe4 36. Rxe4 Qg3+ 37. Ke2 Rxf3 38. Rxf3 Qg2+ 39. Kd1 Rxf3 40. Qd2 Qg6 41.
+Qe1 Rg3 42. Kd2 Qg5+ 43. Kc2 Qg6 44. h4 Rg1 45. Qe3 Rg2+ 46. Kc1 Rg1+ 47. Kd2
+Rg2+ 48. Kc1 Rg1+ 49. Kd2 Rg2+ 50. Kc1 1/2-1/2
+
+
+[Event "PiChess — partida local"]
+[Site "Local"]
+[Date "2026.12.06"]
+[Round "8"]
+[White "Rizoma 0.9"]
+[Black "Conexo 4.0"]
+[Result "1/2-1/2"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. e4 d6 5. h3 e5 6. dxe5 dxe5 7. Qxd8+ Kxd8 8.
+Be3 Nbd7 9. Nf3 c6 10. O-O-O Ke7 11. c5 b5 12. Bd3 h5 13. Rhe1 Bh6 14. Bxh6 Rxh6
+15. Bxb5 cxb5 16. c6 b4 17. Nb5 Ba6 18. Nd6 Nc5 19. Nxe5 h4 20. f4 Rh5 21. Rd2
+b3 22. a4 Rd8 23. Red1 Nfxe4 24. Nxe4 Rxd2 25. Nxd2 f6 26. Nxg6+ Kf7 27. f5 Nd3+
+28. Kb1 Nf2 29. Re1 Rxf5 30. Nh8+ Kg7 31. Nxb3 Nd3 32. Nd4 Rd5 33. Re7+ Kxh8 34.
+Nc2 Rd6 35. c7 Rb6 36. Ne3 Rxb2+ 37. Ka1 Re2 38. Nf5 Rc2 39. Nd6 Rc6 40. Rd7 Ne5
+41. Rd8+ Kh7 42. c8=Q Bxc8 43. Nxc8 Rc4 44. a5 Ra4+ 45. Kb1 Rxa5 46. Ne7 Ng6 47.
+Nxg6 Kxg6 48. Kc2 Kg5 49. Rg8+ Kf4 50. Rg4+ Ke3 51. Rxh4 Ra2+ 52. Kd1 Rxg2 53.
+Rh5 Rg5 54. Rh7 Rd5+ 55. Ke1 a5 56. h4 Rb5 57. Kd1 Kf4 58. h5 Rd5+ 59. Ke2 Rf5
+60. Rh8 Kg5 61. Ke3 Rc5 62. Kf2 Kh4 63. h6 Rf5+ 64. Kg2 Kh5 65. Kh3 Kg6 66. h7
+Kg7 67. Rb8 Kxh7 68. Kg4 Kg6 69. Rg8+ Kf7 70. Ra8 Rg5+ 71. Kf3 Re5 72. Kg4 Rb5
+73. Kf4 Ke6 74. Ra6+ Kd5 75. Rxf6 Kd4 76. Ra6 Kd3 77. Kf3 Rf5+ 78. Kg4 Ke4 79.
+Ra7 Rb5 80. Ra6 Ke3 81. Kg3 Rg5+ 82. Kh4 Kf4 83. Ra8 Rb5 84. Ra6 Kf3 85. Ra7
+Rb4+ 86. Kg5 a4 87. Kf5 Ke3 88. Ke5 Kd3 89. Kd5 Kc2 90. Rf7 a3 91. Kc5 Ra4 92.
+Rf2+ Kd3 93. Ra2 Kc3 94. Kb6 Kb3 95. Rh2 a2 96. Rh3+ Kc2 97. Rh2+ Kd3 98. Rh1
+a1=Q 99. Rxa1 Rxa1 100. Kc6 Ke4 101. Kc7 Ke5 102. Kd7 Kf6 103. Kc6 Rc1+ 104. Kd5
+Ke7 105. Kd4 Re1 106. Kd3 Kf8 107. Kd2 Rh1 108. Ke2 Kg8 109. Kd3 Rh2 110. Kd4
+Rh3 111. Kc5 Rh4 112. Kd6 Rh5 113. Ke7 Kg7 114. Kd6 Ra5 115. Ke6 Rb5 116. Ke7
+Rd5 117. Ke6 Rd3 118. Ke5 Rd8 119. Kf5 Re8 120. Kf4 Re2 121. Kf5 Kf7 122. Kg5
+Rg2+ 123. Kf4 Kf8 124. Kf3 Rh2 125. Ke4 Rh4+ 126. Kf3 Rh3+ 127. Ke4 Ke7 128. Ke5
+Rh7 129. Kd5 Rh4 130. Ke5 Rg4 131. Kf5 Rg2 132. Ke4 Rg5 133. Kd4 Rg4+ 134. Kc3
+Ke6 135. Kd2 Rd4+ 136. Kc3 Rd5 137. Kc2 Rd6 138. Kc3 Kf5 139. Kb4 Rc6 140. Kb5
+Rc1 141. Kb6 Ke5 142. Kb5 Kd6 143. Kb4 Rc8 144. Kb3 Kd7 145. Kb2 Ra8 146. Kb3
+Kc7 147. Kc4 Ra3 148. Kb5 Rd3 149. Kc4 Re3 1/2-1/2
+

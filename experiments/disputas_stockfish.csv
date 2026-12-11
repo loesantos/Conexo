@@ -1,0 +1,2 @@
+data,conexo,stockfish,uci_elo,opcoes_conexo,opcoes_stockfish,limite,partidas,vitorias,empates,derrotas,pontos_pct,elo_diferenca,elo_min,elo_max,elo_estimado,pasta
+2026-12-09T22:03:25,Conexo 5.0,Stockfish 16 (Elo 3000),3000,,,relógio 30+0.3,100,34,43,23,55.5,38,-11,89,3038,experiments/disputa_stockfish_20261209_1912

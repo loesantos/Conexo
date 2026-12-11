@@ -1,0 +1,11 @@
+{
+  "positions": 256,
+  "nodes": 4096,
+  "seed": 17,
+  "top1": {
+    "both": 111,
+    "only_on": 19,
+    "only_off": 14,
+    "neither": 112
+  }
+}

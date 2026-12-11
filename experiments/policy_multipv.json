@@ -1,0 +1,218 @@
+{
+  "seed": 17,
+  "temp": 50.0,
+  "lam": 0.5,
+  "select_by": "combined_loss",
+  "selected_epoch": 17,
+  "train_positions": 16000,
+  "train_multipv_positions": 4739,
+  "validation_positions": 2000,
+  "validation_multipv_positions": 564,
+  "validation_uniform_top1": 0.08438760200615272,
+  "train_sha256": "2050b2f178e1f0d233a41cef56575123a82f600f57409c4f626c9b07fa7e2c91",
+  "validation_sha256": "a20a3366fec1e5907c4cd921a512684b2f0373b232c162436a285b0f41a3d173",
+  "nnue_sha256": "971135354dd78898527b422e9ed98a8ca7426ecdc060bd652febdf53a146ff51",
+  "policy_sha256": "e35059f28ea6a191dbd98671eaf9a0f93bcf847c832f86234e1114444ebc0f00",
+  "validation_history": [
+    {
+      "top1": 0.2845,
+      "top3": 0.5545,
+      "loss": 2.414283767700195,
+      "combined_loss": 2.2299726305007934,
+      "pair_concordance": 0.6322226908477435,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5212765957446809,
+      "mean_cp_loss_covered": 21.374149659863946
+    },
+    {
+      "top1": 0.3045,
+      "top3": 0.582,
+      "loss": 2.315300735473633,
+      "combined_loss": 2.1512342371940614,
+      "pair_concordance": 0.6419232391396036,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5301418439716312,
+      "mean_cp_loss_covered": 23.705685618729095
+    },
+    {
+      "top1": 0.314,
+      "top3": 0.5855,
+      "loss": 2.2747588806152343,
+      "combined_loss": 2.119760136127472,
+      "pair_concordance": 0.6461408688317166,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5567375886524822,
+      "mean_cp_loss_covered": 21.12420382165605
+    },
+    {
+      "top1": 0.323,
+      "top3": 0.594,
+      "loss": 2.2438617553710936,
+      "combined_loss": 2.0933990507125855,
+      "pair_concordance": 0.6478279207085618,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5673758865248227,
+      "mean_cp_loss_covered": 20.2125
+    },
+    {
+      "top1": 0.3255,
+      "top3": 0.598,
+      "loss": 2.227196487426758,
+      "combined_loss": 2.0785674805641174,
+      "pair_concordance": 0.6385491353859131,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5851063829787234,
+      "mean_cp_loss_covered": 22.154545454545456
+    },
+    {
+      "top1": 0.325,
+      "top3": 0.5965,
+      "loss": 2.213823043823242,
+      "combined_loss": 2.06816944360733,
+      "pair_concordance": 0.641079713201181,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5833333333333334,
+      "mean_cp_loss_covered": 21.21276595744681
+    },
+    {
+      "top1": 0.3195,
+      "top3": 0.6005,
+      "loss": 2.208145851135254,
+      "combined_loss": 2.0646001305580137,
+      "pair_concordance": 0.6423450021088148,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5833333333333334,
+      "mean_cp_loss_covered": 22.35258358662614
+    },
+    {
+      "top1": 0.3255,
+      "top3": 0.6045,
+      "loss": 2.198865058898926,
+      "combined_loss": 2.0582653255462646,
+      "pair_concordance": 0.6415014761703922,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5886524822695035,
+      "mean_cp_loss_covered": 20.46385542168675
+    },
+    {
+      "top1": 0.325,
+      "top3": 0.6015,
+      "loss": 2.1943422546386717,
+      "combined_loss": 2.0558760557174685,
+      "pair_concordance": 0.6474061577393505,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5780141843971631,
+      "mean_cp_loss_covered": 20.14723926380368
+    },
+    {
+      "top1": 0.324,
+      "top3": 0.608,
+      "loss": 2.186037902832031,
+      "combined_loss": 2.0463465299606325,
+      "pair_concordance": 0.6474061577393505,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5868794326241135,
+      "mean_cp_loss_covered": 20.44108761329305
+    },
+    {
+      "top1": 0.329,
+      "top3": 0.6105,
+      "loss": 2.1854529571533203,
+      "combined_loss": 2.048875214099884,
+      "pair_concordance": 0.6486714466469844,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5939716312056738,
+      "mean_cp_loss_covered": 20.095522388059702
+    },
+    {
+      "top1": 0.3295,
+      "top3": 0.6135,
+      "loss": 2.1806932373046877,
+      "combined_loss": 2.044759071350098,
+      "pair_concordance": 0.6474061577393505,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.6099290780141844,
+      "mean_cp_loss_covered": 20.02906976744186
+    },
+    {
+      "top1": 0.336,
+      "top3": 0.605,
+      "loss": 2.176957458496094,
+      "combined_loss": 2.0405913062095644,
+      "pair_concordance": 0.6461408688317166,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.601063829787234,
+      "mean_cp_loss_covered": 19.5929203539823
+    },
+    {
+      "top1": 0.3285,
+      "top3": 0.6025,
+      "loss": 2.176987503051758,
+      "combined_loss": 2.0418143334388734,
+      "pair_concordance": 0.6486714466469844,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5886524822695035,
+      "mean_cp_loss_covered": 20.228915662650603
+    },
+    {
+      "top1": 0.334,
+      "top3": 0.6015,
+      "loss": 2.1749564514160156,
+      "combined_loss": 2.0385637307167053,
+      "pair_concordance": 0.6448755799240826,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5886524822695035,
+      "mean_cp_loss_covered": 20.996987951807228
+    },
+    {
+      "top1": 0.332,
+      "top3": 0.608,
+      "loss": 2.1803720092773435,
+      "combined_loss": 2.0453605990409853,
+      "pair_concordance": 0.6436102910164487,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.599290780141844,
+      "mean_cp_loss_covered": 19.62130177514793
+    },
+    {
+      "top1": 0.334,
+      "top3": 0.6105,
+      "loss": 2.171946014404297,
+      "combined_loss": 2.0365978121757506,
+      "pair_concordance": 0.645297342893294,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.601063829787234,
+      "mean_cp_loss_covered": 19.92920353982301
+    },
+    {
+      "top1": 0.333,
+      "top3": 0.6045,
+      "loss": 2.1738125381469726,
+      "combined_loss": 2.0397049508094787,
+      "pair_concordance": 0.6427667650780261,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5921985815602837,
+      "mean_cp_loss_covered": 20.143712574850298
+    },
+    {
+      "top1": 0.3295,
+      "top3": 0.604,
+      "loss": 2.1770520553588866,
+      "combined_loss": 2.0415654911994934,
+      "pair_concordance": 0.6457191058625052,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.5868794326241135,
+      "mean_cp_loss_covered": 20.71299093655589
+    },
+    {
+      "top1": 0.332,
+      "top3": 0.6065,
+      "loss": 2.1742035369873047,
+      "combined_loss": 2.039154622554779,
+      "pair_concordance": 0.6402361872627583,
+      "multipv_positions": 564,
+      "multipv_coverage": 0.6046099290780141,
+      "mean_cp_loss_covered": 20.029325513196483
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "ablation_4096": {
+    "v1_baseline": 130,
+    "v1_online": 135,
+    "cnx2_raw": 129,
+    "cnx2_unc": 134,
+    "cnx2_unc_online": 138
+  },
+  "match_vs_01": {
+    "wins": 0,
+    "draws": 4,
+    "losses": 4,
+    "score": 2.0,
+    "total": 8
+  },
+  "match_vs_rizoma": {
+    "wins": 1,
+    "draws": 3,
+    "losses": 4,
+    "score": 2.5,
+    "total": 8
+  }
+}
