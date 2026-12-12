@@ -1,6 +1,8 @@
 # Build & binários compilados
 /conexo
 /build/
+/tools/
+/patches/
 *.o
 *.d
 *.so

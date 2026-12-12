@@ -62,8 +62,8 @@ make test                  # smoke.py (UCI + política) + 20 posições de perft
 Medições realizadas em CPU de laptop **Intel Core i5-1035G1** (4C/8T, AVX-512 VNNI).
 
 ### Velocidade (PGO + LTO)
-* **1 thread (`bench 10`, `CNX5 H1=768`):** ~`684k–763k NPS`
-* **4 threads (`bench 11`, `CNX5 H1=768`):** ~`1,59–1,76 MNPS`
+* **1 thread (`bench 10`, `CNX5 H1=768`):** ~`683k–763k NPS`
+* **4 threads (`bench 11`, `CNX5 H1=768`):** ~`1,83 MNPS`
 
 ### Partidas e Disputas Oficiais
 
@@ -71,7 +71,8 @@ Medições realizadas em CPU de laptop **Intel Core i5-1035G1** (4C/8T, AVX-512 
 | --- | --- | --- | --- |
 | Conexo 4.0 vs **Rizoma 0.9** (100 partidas) | `30+0.3s` | **52.5 / 100** (`+25 =55 -20`, `+17 Elo`) | [disputa_rizoma_20261207_1711](experiments/disputa_rizoma_20261207_1711/resumo.txt) |
 | Conexo 5.0 (PGO) vs **Rizoma 0.9** (16 partidas, 1T) | `100 ms/lance` | **10.0 / 16** (`+7 =6 -3`, ~`+89 Elo`) | [opt_cnx5_vs_rizoma.pgn](experiments/opt_cnx5_vs_rizoma.pgn) |
-| Conexo 5.0 (PGO) vs **Stockfish 16 (3000 Elo)** (100 partidas) | `30+0.3s` | **55.5 / 100** (`+34 =43 -23`, **`+38 Elo` → ~3038 Elo**) | [disputa_stockfish_20261209_1912](experiments/disputa_stockfish_20261209_1912/resumo.txt) |
+| Conexo 5.0 (`SearchV5`) vs **Stockfish 16 (3000 Elo)** (100 partidas) | `30+0.3s` | **55.5 / 100** (`+34 =43 -23`, `+38 Elo` → ~3038) | [disputa_stockfish_20261209_1912](experiments/disputa_stockfish_20261209_1912/resumo.txt) |
+| Conexo 5.0 (`SearchV6 + SmartTime v2 + fix TT`) vs **Stockfish 16 (3000 Elo)** (100 partidas) | `30+0.3s` | **67.0 / 100** (`+44 =46 -10`, **`+123 Elo` → ~3123**) | [disputa_stockfish_20261211_1853](experiments/disputa_stockfish_20261211_1853/resumo.txt) |
 | Conexo 5.0 (`SearchV6 + SmartTime v2`) vs `SearchV5` (16 partidas, 1T) | `10+0.1s` | **9.5 / 16** (`+5 =9 -2`, ~`+66 Elo`, `0` flags) | [ab_v6_vs_v5_clock.pgn](experiments/ab_v6_vs_v5_clock.pgn) |
 | Conexo 5.0 (`SearchV6 + SmartTime v2`) vs **Stockfish 16 (3100 Elo)** (8 partidas, 1T) | `10+0.1s` | **4.0 / 8** (`+2 =4 -2`, **`50%`**, `0` flags) | [v6_vs_sf3100_clock.pgn](experiments/v6_vs_sf3100_clock.pgn) |
 

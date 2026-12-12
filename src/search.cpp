@@ -98,10 +98,67 @@ struct RootMoveTrace {
     std::string pv_str;
 };
 
+struct SharedRootPolicy {
+    MoveList legal;
+    bool have_order = false;
+    Move best = NO_MOVE;
+    Move top_moves[3] = {NO_MOVE, NO_MOVE, NO_MOVE};
+    int top_count = 0;
+    std::vector<std::pair<Move, int>> move_scores;
+    std::vector<std::pair<Move, int>> move_ranks;
+};
+
+int eval_net_pos(const Position& p) {
+    if (Options.fast_eval && nnue::is_v3()) return evaluate(p);
+    if (nnue::is_v2()) return evaluate_full(p).cp;
+    return evaluate(p);
+}
+
+void prepare_root_policy(Position& p, SharedRootPolicy& out) {
+    generate_legal(p, out.legal);
+    if (out.legal.size > 0) out.best = out.legal.moves[0];
+    if (!Options.policy ||
+        (!policy::hybrid_available(Options.lbm_weight) && !(Options.tree_policy && nnue::has_internal_policy())) ||
+        out.legal.size <= 1) {
+        return;
+    }
+    const bool use_ext = policy::hybrid_available(Options.lbm_weight);
+    const bool use_int = !use_ext && Options.tree_policy && nnue::has_internal_policy();
+    nnue::PolicyContext pctx;
+    if (use_int) nnue::compute_policy_context(p.accumulator(), p, pctx);
+    // Usa avaliação crua da rede (alinhada ao treino da Policy v2 e ao comando UCI `policy`).
+    const int cp = (use_ext && policy::available() && Options.lbm_weight < 100) ? eval_net_pos(p) : 0;
+    std::vector<float> ext_scores;
+    if (use_ext) policy::score_hybrid(p, out.legal, cp, Options.lbm_weight, ext_scores);
+    std::vector<std::pair<int, Move>> ranked;
+    ranked.reserve(out.legal.size);
+    out.move_scores.reserve(out.legal.size);
+    int best_sc = -VALUE_INF * 10000;
+    for (int i = 0; i < out.legal.size; ++i) {
+        const Move m = out.legal.moves[i];
+        const float score = use_ext ? ext_scores[i] : nnue::score_policy_move(pctx, m);
+        const int isc = int(std::clamp(score, -1000.f, 1000.f) * 10000);
+        out.move_scores.push_back({m, isc});
+        ranked.push_back({isc, m});
+        if (i == 0 || isc > best_sc) {
+            best_sc = isc;
+            out.best = m;
+        }
+    }
+    std::stable_sort(ranked.begin(), ranked.end(),
+                     [](const auto& a, const auto& b) { return a.first > b.first; });
+    out.move_ranks.reserve(ranked.size());
+    for (size_t i = 0; i < ranked.size(); ++i) out.move_ranks.push_back({ranked[i].second, int(i + 1)});
+    out.top_count = int(std::min<size_t>(Options.strategic_crown ? 3 : 2, ranked.size()));
+    for (int k = 0; k < out.top_count; ++k) out.top_moves[k] = ranked[k].second;
+    out.have_order = true;
+}
+
 struct Searcher {
     Position pos;
     SearchLimits limits;
     ThreadHeuristics* heur = nullptr;
+    const SharedRootPolicy* shared_root = nullptr;
     int thread_id = 0;
     bool is_helper = false;
     std::atomic<bool>* smp_stop = nullptr;
@@ -315,13 +372,12 @@ struct Searcher {
         return e;
     }
 
-    int eval_leaf() const {
-        int e;
-        if (Options.fast_eval && nnue::is_v3()) e = evaluate(pos);
-        else if (nnue::is_v2()) e = evaluate_full(pos).cp;
-        else e = evaluate(pos);
-        return scale_endgame_eval(pos, e);
-    }
+    // Avaliação da rede, sem a escala de finais. É este o valor guardado na tabela de
+    // transposição: a escala depende do contador de 50 lances, que não entra na chave, e
+    // aplicá-la antes de guardar fazia cada releitura escalar de novo o valor já escalado.
+    int eval_net() const { return eval_net_pos(pos); }
+
+    int eval_leaf() const { return scale_endgame_eval(pos, eval_net()); }
 
     int qsearch(int alpha, int beta, int ply) {
         pv_len[ply] = ply;
@@ -351,8 +407,10 @@ struct Searcher {
         const bool in_check = pos.in_check();
         int best = -VALUE_MATE + ply;
         int stand = 0;
+        int stand_net = EVAL_NONE;
         if (!in_check) {
-            stand = eval_leaf();
+            stand_net = eval_net();
+            stand = scale_endgame_eval(pos, stand_net);
             if (stand >= beta) return stand;
             if (stand > alpha) alpha = stand;
             best = stand;
@@ -398,7 +456,7 @@ struct Searcher {
         if (in_check && legal == 0) return -VALUE_MATE + ply;
         if (Options.search_v4 && Options.qs_tt && tte && (!tt_found || ttd.depth <= 0)) {
             const Bound b = best >= beta ? BOUND_LOWER : (best > orig_alpha ? BOUND_EXACT : BOUND_UPPER);
-            TT.store(tte, pos.key, best_move, score_to_tt(best, ply), in_check ? EVAL_NONE : stand, 0, b);
+            TT.store(tte, pos.key, best_move, score_to_tt(best, ply), in_check ? EVAL_NONE : stand_net, 0, b);
         }
         return best;
     }
@@ -446,6 +504,7 @@ struct Searcher {
         //   - fast_eval=false (CNX2/CNX3): cabeça relacional completa + incerteza σ em toda a árvore.
         int static_eval = -VALUE_INF;
         int raw_eval = -VALUE_INF;
+        int net_eval = EVAL_NONE;  // saída da rede antes da escala de finais (é o que vai para a tabela)
         int eval_unc = 0;
         has_latent[ply] = false;
         const bool use_fast_v3 = Options.fast_eval && nnue::is_v3();
@@ -454,16 +513,16 @@ struct Searcher {
                                   ((Options.uncertainty_search && nnue::is_v2()) ||
                                    (root && Options.strategic_crown && nnue::is_v2()));
             if (!need_unc && found && ttd.eval != EVAL_NONE && ttd.generation == TT.generation()) {
-                raw_eval = ttd.eval;
+                net_eval = ttd.eval;
             } else if (!use_fast_v3 && nnue::is_v2()) {
                 const auto ev = evaluate_full(pos);
-                raw_eval = ev.cp;
+                net_eval = ev.cp;
                 eval_unc = ev.unc;
             } else {
-                raw_eval = evaluate(pos);
+                net_eval = evaluate(pos);
             }
             if (root) root_unc = eval_unc;
-            raw_eval = scale_endgame_eval(pos, raw_eval);
+            raw_eval = scale_endgame_eval(pos, net_eval);
             static_eval = raw_eval;
             if (Options.online_adapt && nnue::enabled()) {
                 const Color us_c = pos.stm;
@@ -584,7 +643,7 @@ struct Searcher {
                     pos.unmake(m);
                     if (stopped()) return 0;
                     if (v >= prob_beta) {
-                        TT.store(tte, pos.key, m, score_to_tt(v, ply), raw_eval, prob_depth + 1, BOUND_LOWER);
+                        TT.store(tte, pos.key, m, score_to_tt(v, ply), net_eval, prob_depth + 1, BOUND_LOWER);
                         return v;
                     }
                 }
@@ -1113,7 +1172,7 @@ struct Searcher {
                 }
             }
         }
-        TT.store(tte, pos.key, best_move, score_to_tt(best, ply), in_check ? EVAL_NONE : raw_eval, depth, bound);
+        TT.store(tte, pos.key, best_move, score_to_tt(best, ply), in_check ? EVAL_NONE : net_eval, depth, bound);
         return best;
     }
 
@@ -1174,38 +1233,25 @@ struct Searcher {
         SearchResult result;
 
         // Garante um lance mesmo se a busca for interrompida muito cedo.
-        MoveList legal;
-        generate_legal(pos, legal);
-        if (legal.size > 0) result.best = legal.moves[0];
+        SharedRootPolicy local_root;
+        const SharedRootPolicy* rp = shared_root;
+        if (!rp) {
+            prepare_root_policy(pos, local_root);
+            rp = &local_root;
+        }
+        const MoveList& legal = rp->legal;
+        if (legal.size > 0) result.best = rp->best;
 
         move_stack[0] = NO_MOVE;
         piece_stack[0] = NO_PIECE;
         double_exts[0] = 0;
         eval_stack[0] = -VALUE_INF;
         for (Move& e : excluded) e = NO_MOVE;
-        if (Options.policy && (policy::hybrid_available(Options.lbm_weight) || (Options.tree_policy && nnue::has_internal_policy())) &&
-            legal.size > 1) {
-            const bool use_ext = policy::hybrid_available(Options.lbm_weight);
-            const bool use_int = !use_ext && Options.tree_policy && nnue::has_internal_policy();
-            nnue::PolicyContext pctx;
-            if (use_int) nnue::compute_policy_context(pos.accumulator(), pos, pctx);
-            const int cp = (use_ext && policy::available() && Options.lbm_weight < 100) ? eval_leaf() : 0;
-            std::vector<float> ext_scores;
-            if (use_ext) policy::score_hybrid(pos, legal, cp, Options.lbm_weight, ext_scores);
-            std::vector<std::pair<int, Move>> ranked;
-            ranked.reserve(legal.size);
-            for (int i = 0; i < legal.size; ++i) {
-                const Move m = legal.moves[i];
-                const float score = use_ext ? ext_scores[i] : nnue::score_policy_move(pctx, m);
-                root_scores[m] = int(std::clamp(score, -1000.f, 1000.f) * 10000);
-                ranked.push_back({root_scores[m], m});
-                if (root_scores[m] > root_scores[result.best]) result.best = m;
-            }
-            std::stable_sort(ranked.begin(), ranked.end(),
-                             [](const auto& a, const auto& b) { return a.first > b.first; });
-            for (size_t i = 0; i < ranked.size(); ++i) neural_rank[ranked[i].second] = int(i + 1);
-            top_count = int(std::min<size_t>(Options.strategic_crown ? 3 : 2, ranked.size()));
-            for (int k = 0; k < top_count; ++k) top_moves[k] = ranked[k].second;
+        if (rp->have_order) {
+            for (const auto& kv : rp->move_scores) root_scores[kv.first] = kv.second;
+            for (const auto& kv : rp->move_ranks) neural_rank[kv.first] = kv.second;
+            top_count = rp->top_count;
+            for (int k = 0; k < top_count; ++k) top_moves[k] = rp->top_moves[k];
             have_order = true;
             if (print_info) sync_print("info string politica Conexo: " + move_to_uci(result.best));
         }
@@ -1535,11 +1581,16 @@ SearchResult search(Position pos, const SearchLimits& limits, bool print_info) {
     pos.refresh_accumulator();
     TT.new_search();
 
+    // Calcula a política neural da raiz uma única vez e partilha de forma imutável entre todas as threads.
+    SharedRootPolicy shared_root;
+    prepare_root_policy(pos, shared_root);
+
     // Thread principal (tid = 0) prepara a raiz e coordena os helpers.
     auto main_s = std::make_unique<Searcher>();
     main_s->pos = pos;
     main_s->limits = limits;
     main_s->heur = &get_heuristics(0);
+    main_s->shared_root = &shared_root;
     main_s->thread_id = 0;
     main_s->is_helper = false;
     main_s->smp_stop = &smp_stop;
@@ -1548,13 +1599,13 @@ SearchResult search(Position pos, const SearchLimits& limits, bool print_info) {
     std::vector<std::thread> helpers;
     helpers.reserve(size_t(nthreads - 1));
     for (int t = 1; t < nthreads; ++t) {
-        helpers.emplace_back([pos, limits, t, &smp_stop, &smp_nodes]() {
+        helpers.emplace_back([pos, limits, t, &smp_stop, &smp_nodes, &shared_root]() {
             auto hs = std::make_unique<Searcher>();
             hs->pos = pos;
-            hs->pos.refresh_accumulator();
             hs->limits = limits;
             hs->limits.infinite = false;
             hs->heur = &get_heuristics(t);
+            hs->shared_root = &shared_root;
             hs->thread_id = t;
             hs->is_helper = true;
             hs->smp_stop = &smp_stop;
