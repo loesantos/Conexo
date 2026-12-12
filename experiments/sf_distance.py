@@ -51,19 +51,44 @@ def run_fastchess_ratio(engine: Path, sf: Path, base_s: float, inc_s: float, rat
         print(out[-1500:], flush=True)
         raise RuntimeError(f"fastchess falhou com código {proc.returncode}")
 
-    # Parse score & Elo
-    m_score = re.search(r"Score of Conexo_5 vs Stockfish_16_Full:\s*(\d+)\s*-\s*(\d+)\s*-\s*(\d+)\s*\[([0-9.]+)\]", out)
-    m_elo = re.search(r"Elo difference:\s*([+-]?[0-9.]+|inf|-inf)\s*\+/-\s*([0-9.]+|nan|inf)", out)
-    if m_score:
-        w, l, d, pct = int(m_score.group(1)), int(m_score.group(2)), int(m_score.group(3)), float(m_score.group(4))
-        elo_s = f"{m_elo.group(1)} +/- {m_elo.group(2)}" if m_elo else "n/a"
-        # Regra empírica clássica: ~70-85 Elo por dobramento de tempo nesta faixa de blitz/rápido
-        est_gap_lo = 70.0 * math.log2(ratio) - (float(m_elo.group(1)) if (m_elo and m_elo.group(1) not in ("inf", "-inf")) else 0.0)
-        est_gap_hi = 85.0 * math.log2(ratio) - (float(m_elo.group(1)) if (m_elo and m_elo.group(1) not in ("inf", "-inf")) else 0.0)
-        return dict(ratio=ratio, c_tc=c_tc, s_tc=s_tc, w=w, d=d, l=l, pct=100.0 * pct,
-                    elo=elo_s, gap_lo=est_gap_lo, gap_hi=est_gap_hi, pgn=pgn)
-    return dict(ratio=ratio, c_tc=c_tc, s_tc=s_tc, w=0, d=0, l=0, pct=0.0, elo="n/a",
-                gap_lo=0.0, gap_hi=0.0, pgn=pgn)
+    # Parse exact results directly from PGN (100% robust across fastchess versions)
+    w = d = l = tf = 0
+    if pgn.is_file():
+        txt = pgn.read_text(errors="replace")
+        for i, g in enumerate(txt.split("\n\n[Event ")):
+            if i > 0:
+                g = "[Event " + g
+            mw = re.search(r'\[White "([^"]+)"\]', g)
+            mr = re.search(r'\[Result "([^"]+)"\]', g)
+            if not mw or not mr:
+                continue
+            cw = (mw.group(1) == "Conexo_5")
+            res = mr.group(1)
+            if "forfeit" in g.lower() or "time" in (re.search(r"\{([^{}]+)\}\s+(?:1-0|0-1|1/2-1/2)", g) or [""])[0].lower():
+                tf += 1
+            if res == "1/2-1/2":
+                d += 1
+            elif (res == "1-0" and cw) or (res == "0-1" and not cw):
+                w += 1
+            else:
+                l += 1
+    tot = w + d + l
+    pts = w + 0.5 * d
+    pct = pts / max(1, tot)
+    if 0.0 < pct < 1.0:
+        elo_val = -400.0 * math.log10(1.0 / pct - 1.0)
+        elo_s = f"{elo_val:+.0f} Elo"
+    elif pct >= 1.0:
+        elo_val = 400.0
+        elo_s = "+inf"
+    else:
+        elo_val = -400.0
+        elo_s = "-inf"
+    # Regra empírica: ~70-85 Elo por dobramento de tempo nesta faixa de blitz
+    est_gap_lo = 70.0 * math.log2(ratio) - elo_val
+    est_gap_hi = 85.0 * math.log2(ratio) - elo_val
+    return dict(ratio=ratio, c_tc=c_tc, s_tc=s_tc, w=w, d=d, l=l, tf=tf, pct=100.0 * pct,
+                elo=elo_s, gap_lo=est_gap_lo, gap_hi=est_gap_hi, pgn=pgn)
 
 
 def main():
