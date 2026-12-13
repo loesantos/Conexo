@@ -23,6 +23,7 @@ models/conexo4.nnue
 experiments/*.pt
 experiments/*.npz
 experiments/*.bin
+experiments/*.offset
 experiments/*.log
 experiments/policy_v2_cnx5.txt
 experiments/policy_multipv.txt

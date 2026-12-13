@@ -135,28 +135,34 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--hash", type=int, default=32)
     ap.add_argument("--limit", type=int, default=0, help="Máximo de posições a reavaliar (0 = todas)")
-    ap.add_argument("--batch", type=int, default=2000, help="Posições por bloco por worker")
+    ap.add_argument("--minutes", type=float, default=0.0, help="Limite de tempo em minutos (0 = até o fim, retomável)")
+    ap.add_argument("--batch", type=int, default=1000, help="Posições por bloco por worker")
     args = ap.parse_args()
 
     total_in = args.input.stat().st_size // 32
     if args.limit > 0:
         total_in = min(total_in, args.limit)
-    done_in = (args.out.stat().st_size // 32) if args.out.exists() else 0
+    offset_file = args.out.with_suffix(args.out.suffix + ".offset")
+    if offset_file.exists():
+        done_in = int(offset_file.read_text().strip() or "0")
+    else:
+        done_in = (args.out.stat().st_size // 32) if args.out.exists() else 0
     if done_in >= total_in:
-        print(f"Nada a fazer: {args.out} já tem {done_in:,} >= {total_in:,} posições.")
+        print(f"Nada a fazer: {args.out} já processou {done_in:,}/{total_in:,} posições.")
         return
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     print(f"Rescoring Stockfish (depth={args.depth}, workers={args.workers}): "
           f"{args.input} -> {args.out} ({done_in:,}..{total_in:,})", flush=True)
     t0 = time.time()
+    deadline = (t0 + args.minutes * 60.0) if args.minutes > 0 else float("inf")
     processed = done_in
     written = 0
 
     with args.input.open("rb") as fin, args.out.open("ab") as fout:
         fin.seek(done_in * 32)
         with ThreadPoolExecutor(max_workers=args.workers) as ex:
-            while processed < total_in:
+            while processed < total_in and time.time() < deadline:
                 chunks = []
                 for _ in range(args.workers):
                     rem = total_in - processed
@@ -172,13 +178,14 @@ def main():
                         fout.write(res_bytes)
                         written += len(res_bytes) // 32
                 fout.flush()
+                offset_file.write_text(f"{processed}\n")
                 dt = max(1e-3, time.time() - t0)
                 rate = (processed - done_in) / dt
                 eta = (total_in - processed) / max(1e-3, rate)
                 print(f"  {processed:,}/{total_in:,} lidas | {written:,} gravadas | "
                       f"{rate:.0f} pos/s | ETA {eta/60:.1f} min", flush=True)
 
-    print(f"Concluído! {written:,} posições reavaliadas em {time.time() - t0:.1f}s -> {args.out}", flush=True)
+    print(f"Concluído! {processed:,}/{total_in:,} processadas ({written:,} gravadas nesta sessão) em {time.time() - t0:.1f}s -> {args.out}", flush=True)
 
 
 if __name__ == "__main__":
