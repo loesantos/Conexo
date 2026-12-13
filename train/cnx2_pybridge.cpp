@@ -248,4 +248,90 @@ int cnx4_decode_pos_batch(const void* raw_records, int count,
     return n_valid;
 }
 
+// Ultra-fast positional + WDL result decoder for CNX6 (self-play + Lichess mixed training).
+int cnx6_decode_wdl_batch(const void* raw_records, int count,
+                          std::int32_t* pos_us,    // [count * 32], padded with POS_INPUTS (6144)
+                          std::int32_t* pos_them,  // [count * 32], padded with POS_INPUTS (6144)
+                          std::int32_t* buckets,   // [count]
+                          float* scores,           // [count]
+                          std::uint8_t* results,   // [count] (0=loss, 1=draw, 2=win STM POV; 255=unknown)
+                          int num_threads) {
+    using namespace rizoma;
+    using namespace rizoma::cnx2;
+
+    const auto* recs = static_cast<const PackedRecord*>(raw_records);
+    std::vector<int> valid_idx;
+    valid_idx.reserve(size_t(count));
+    for (int i = 0; i < count; ++i) {
+        const int pc = popcount(recs[i].occ);
+        if (pc >= 2 && pc <= 32 && recs[i].stm <= 1) valid_idx.push_back(i);
+    }
+    const int n_valid = int(valid_idx.size());
+    const int nt = std::clamp(num_threads, 1, 8);
+
+    auto worker = [&](int lo, int hi) {
+        for (int out_i = lo; out_i < hi; ++out_i) {
+            const PackedRecord& r = recs[valid_idx[out_i]];
+            int sqs[32];
+            Piece pcs[32];
+            int ksq[2] = {-1, -1};
+            int np = 0;
+            U64 occ = r.occ;
+            while (occ) {
+                const int sq = pop_lsb(occ);
+                const std::uint8_t b = r.pieces[np >> 1];
+                const int code = (np & 1) ? (b >> 4) : (b & 15);
+                if (code >= 0 && code < 12) {
+                    const Piece p = Piece(code);
+                    sqs[np] = sq;
+                    pcs[np] = p;
+                    if (type_of(p) == KING) ksq[color_of(p)] = sq;
+                } else {
+                    sqs[np] = sq;
+                    pcs[np] = NO_PIECE;
+                }
+                ++np;
+            }
+            std::int32_t* pu = pos_us + out_i * 32;
+            std::int32_t* pt = pos_them + out_i * 32;
+            if (ksq[WHITE] < 0 || ksq[BLACK] < 0) {
+                std::fill_n(pu, 32, POS_INPUTS);
+                std::fill_n(pt, 32, POS_INPUTS);
+                buckets[out_i] = 0;
+                scores[out_i] = 0.0f;
+                results[out_i] = 255;
+                continue;
+            }
+            const Color us = Color(r.stm);
+            const Color them = ~us;
+            int k = 0;
+            for (int i = 0; i < np; ++i) {
+                if (pcs[i] == NO_PIECE) continue;
+                pu[k] = pos_feature(us, ksq[us], pcs[i], sqs[i]);
+                pt[k] = pos_feature(them, ksq[them], pcs[i], sqs[i]);
+                ++k;
+            }
+            for (; k < 32; ++k) pu[k] = pt[k] = POS_INPUTS;
+            buckets[out_i] = output_bucket(r.occ);
+            scores[out_i] = float(r.score);
+            results[out_i] = r.result;
+        }
+    };
+
+    if (nt == 1 || n_valid < 512) {
+        worker(0, n_valid);
+    } else {
+        std::vector<std::thread> threads;
+        threads.reserve(size_t(nt));
+        const int chunk = (n_valid + nt - 1) / nt;
+        for (int t = 0; t < nt; ++t) {
+            const int lo = t * chunk;
+            const int hi = std::min(n_valid, lo + chunk);
+            if (lo < hi) threads.emplace_back(worker, lo, hi);
+        }
+        for (auto& th : threads) th.join();
+    }
+    return n_valid;
+}
+
 }  // extern "C"

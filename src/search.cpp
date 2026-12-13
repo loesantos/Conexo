@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <sstream>
 #include <thread>
@@ -158,7 +159,9 @@ struct Searcher {
     Position pos;
     SearchLimits limits;
     ThreadHeuristics* heur = nullptr;
+    TranspositionTable* tt = &TT;
     const SharedRootPolicy* shared_root = nullptr;
+    bool allow_policy = true;
     int thread_id = 0;
     bool is_helper = false;
     std::atomic<bool>* smp_stop = nullptr;
@@ -393,7 +396,7 @@ struct Searcher {
         TTData ttd;
         TTEntry* tte = nullptr;
         if (Options.qs_tt) {
-            tte = TT.probe(pos.key, tt_found, ttd);
+            tte = tt->probe(pos.key, tt_found, ttd);
             if (tt_found) {
                 tt_move = ttd.move;
                 const int s = score_from_tt(ttd.score, ply);
@@ -434,7 +437,7 @@ struct Searcher {
             // Capturas que perdem material na troca não mudam o resultado da busca de capturas.
             if (!in_check && Options.see && !pos.see_ge(m, 0)) continue;
             pos.make(m);
-            if (Options.qs_tt) TT.prefetch(pos.key);
+            if (Options.qs_tt) tt->prefetch(pos.key);
             if (pos.attacked(pos.king_sq(us), ~us)) {
                 pos.unmake(m);
                 continue;
@@ -456,7 +459,7 @@ struct Searcher {
         if (in_check && legal == 0) return -VALUE_MATE + ply;
         if (Options.search_v4 && Options.qs_tt && tte && (!tt_found || ttd.depth <= 0)) {
             const Bound b = best >= beta ? BOUND_LOWER : (best > orig_alpha ? BOUND_EXACT : BOUND_UPPER);
-            TT.store(tte, pos.key, best_move, score_to_tt(best, ply), in_check ? EVAL_NONE : stand_net, 0, b);
+            tt->store(tte, pos.key, best_move, score_to_tt(best, ply), in_check ? EVAL_NONE : stand_net, 0, b);
         }
         return best;
     }
@@ -486,7 +489,7 @@ struct Searcher {
         const Move excl = excluded[ply];
         bool found;
         TTData ttd;
-        TTEntry* tte = TT.probe(pos.key, found, ttd);
+        TTEntry* tte = tt->probe(pos.key, found, ttd);
         const Move tt_move = found ? ttd.move : NO_MOVE;
         if (found && !pv_node && excl == NO_MOVE && ttd.depth >= depth) {
             const int s = score_from_tt(ttd.score, ply);
@@ -512,7 +515,7 @@ struct Searcher {
             const bool need_unc = !use_fast_v3 &&
                                   ((Options.uncertainty_search && nnue::is_v2()) ||
                                    (root && Options.strategic_crown && nnue::is_v2()));
-            if (!need_unc && found && ttd.eval != EVAL_NONE && ttd.generation == TT.generation()) {
+            if (!need_unc && found && ttd.eval != EVAL_NONE && ttd.generation == tt->generation()) {
                 net_eval = ttd.eval;
             } else if (!use_fast_v3 && nnue::is_v2()) {
                 const auto ev = evaluate_full(pos);
@@ -592,7 +595,7 @@ struct Searcher {
             int R = 3 + depth / 4 + (Options.null_eval ? std::min((prune_eval - beta) / 200, 3) : 0);
             if (unc_on && eval_unc >= 110) R = std::max(2, R - 1);
             pos.make_null();
-            TT.prefetch(pos.key);
+            tt->prefetch(pos.key);
             move_stack[ply + 1] = NO_MOVE;
             piece_stack[ply + 1] = NO_PIECE;
             double_exts[ply + 1] = double_exts[ply];
@@ -629,7 +632,7 @@ struct Searcher {
                     if (!pos.see_ge(m, prob_beta - static_eval)) continue;
                     const Piece moved_pc = pos.board[from_sq(m)];
                     pos.make(m);
-                    TT.prefetch(pos.key);
+                    tt->prefetch(pos.key);
                     if (pos.attacked(pos.king_sq(us_pc), ~us_pc)) {
                         pos.unmake(m);
                         continue;
@@ -643,7 +646,7 @@ struct Searcher {
                     pos.unmake(m);
                     if (stopped()) return 0;
                     if (v >= prob_beta) {
-                        TT.store(tte, pos.key, m, score_to_tt(v, ply), net_eval, prob_depth + 1, BOUND_LOWER);
+                        tt->store(tte, pos.key, m, score_to_tt(v, ply), net_eval, prob_depth + 1, BOUND_LOWER);
                         return v;
                     }
                 }
@@ -925,7 +928,7 @@ struct Searcher {
                                    !pos.see_ge(m, quiet ? -50 * depth : -100 * depth);
 
             pos.make(m);
-            TT.prefetch(pos.key);
+            tt->prefetch(pos.key);
             if (pos.attacked(pos.king_sq(us), ~us)) {
                 pos.unmake(m);
                 continue;
@@ -1067,7 +1070,7 @@ struct Searcher {
                     } else {
                         bool cfound = false;
                         TTData cttd;
-                        TT.probe(pos.key, cfound, cttd);
+                        tt->probe(pos.key, cfound, cttd);
                         if (cfound && cttd.move != NO_MOVE) tr.reply = cttd.move;
                     }
                     root_traces.push_back(std::move(tr));
@@ -1172,7 +1175,7 @@ struct Searcher {
                 }
             }
         }
-        TT.store(tte, pos.key, best_move, score_to_tt(best, ply), in_check ? EVAL_NONE : net_eval, depth, bound);
+        tt->store(tte, pos.key, best_move, score_to_tt(best, ply), in_check ? EVAL_NONE : net_eval, depth, bound);
         return best;
     }
 
@@ -1236,7 +1239,12 @@ struct Searcher {
         SharedRootPolicy local_root;
         const SharedRootPolicy* rp = shared_root;
         if (!rp) {
-            prepare_root_policy(pos, local_root);
+            if (allow_policy) {
+                prepare_root_policy(pos, local_root);
+            } else {
+                generate_legal(pos, local_root.legal);
+                if (local_root.legal.size > 0) local_root.best = local_root.legal.moves[0];
+            }
             rp = &local_root;
         }
         const MoveList& legal = rp->legal;
@@ -1373,7 +1381,7 @@ struct Searcher {
                 std::ostringstream o;
                 o << "info depth " << root_depth << " seldepth " << seldepth << " score " << score_str(s)
                   << " nodes " << shown_nodes << " nps " << (ms > 0 ? shown_nodes * 1000 / ms : shown_nodes)
-                  << " time " << ms << " hashfull " << TT.hashfull() << " pv";
+                  << " time " << ms << " hashfull " << tt->hashfull() << " pv";
                 for (int i = 0; i < pv_len[0]; ++i) o << ' ' << move_to_uci(pv[0][i]);
                 sync_print(o.str());
             }
@@ -1512,7 +1520,7 @@ struct Searcher {
                         o << "info depth " << result.depth << " seldepth " << seldepth << " score "
                           << score_str(cand_score) << " nodes " << nodes << " nps "
                           << (ms > 0 ? nodes * 1000 / ms : nodes) << " time " << ms << " hashfull "
-                          << TT.hashfull() << " pv " << move_to_uci(re_cand);
+                          << tt->hashfull() << " pv " << move_to_uci(re_cand);
                         for (int i = 1; i < pv_len[1]; ++i) o << ' ' << move_to_uci(pv[1][i]);
                         sync_print(o.str());
                     }
@@ -1535,17 +1543,9 @@ struct Searcher {
     }
 };
 
-}  // namespace
-
-void clear_search_heuristics() {
-    for (auto& h : ThreadData)
-        if (h) h->clear();
-    LastReanalyzeStats = ReanalyzeStats{};
-}
-
-SearchResult search(Position pos, const SearchLimits& limits, bool print_info) {
-    static bool init = false;
-    if (!init) {
+void init_search_tables() {
+    static std::once_flag flag;
+    std::call_once(flag, []() {
         for (int d = 1; d < 64; ++d)
             for (int m = 1; m < 64; ++m) Reductions[d][m] = int(0.75 + std::log(d) * std::log(m) / 2.25);
         for (int s = 0; s < 64; ++s) {
@@ -1559,8 +1559,71 @@ SearchResult search(Position pos, const SearchLimits& limits, bool print_info) {
             PassedSpan[WHITE][s] = files & ahead_w;
             PassedSpan[BLACK][s] = files & ahead_b;
         }
-        init = true;
+    });
+}
+
+}  // namespace
+
+void clear_search_heuristics() {
+    for (auto& h : ThreadData)
+        if (h) h->clear();
+    LastReanalyzeStats = ReanalyzeStats{};
+}
+
+struct IsolatedSearcher::Impl {
+    TranspositionTable tt;
+    ThreadHeuristics heur;
+    std::unique_ptr<Searcher> searcher;
+    Impl(size_t hash_mb) : searcher(std::make_unique<Searcher>()) {
+        tt.resize(hash_mb);
+        heur.clear();
     }
+};
+
+IsolatedSearcher::IsolatedSearcher(size_t hash_mb) : impl_(std::make_unique<Impl>(hash_mb)) {
+    init_search_tables();
+}
+
+IsolatedSearcher::~IsolatedSearcher() = default;
+
+void IsolatedSearcher::new_game() {
+    impl_->tt.clear();
+    impl_->heur.clear();
+}
+
+SearchResult IsolatedSearcher::search_nodes(const Position& pos, U64 nodes, int max_depth, bool use_policy) {
+    impl_->tt.new_search();
+    Searcher* s = impl_->searcher.get();
+    s->pos = pos;
+    s->pos.refresh_accumulator();
+    s->limits = SearchLimits{};
+    s->limits.nodes = nodes;
+    s->limits.depth = std::clamp(max_depth, 1, MAX_PLY - 1);
+    s->heur = &impl_->heur;
+    s->tt = &impl_->tt;
+    s->shared_root = nullptr;
+    s->allow_policy = use_policy;
+    s->thread_id = 0;
+    s->is_helper = false;
+    s->smp_stop = nullptr;
+    s->smp_nodes = nullptr;
+    s->timed = false;
+    s->clock_mode = false;
+    s->local_stop = false;
+    s->nodes = 0;
+    s->reported_nodes = 0;
+    s->node_cap = nodes;
+    s->root_best_nodes = 0;
+    s->nmp_min_ply = 0;
+    s->root_depth = 0;
+    s->seldepth = 0;
+    s->have_order = false;
+    s->top_count = 0;
+    return s->run(false);
+}
+
+SearchResult search(Position pos, const SearchLimits& limits, bool print_info) {
+    init_search_tables();
     const int nthreads = std::clamp(Options.threads, 1, 8);
     // Pré-aloca heurísticas antes de lançar threads para evitar realocação concorrente.
     for (int t = 0; t < nthreads; ++t) (void)get_heuristics(t);

@@ -8,6 +8,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <memory>
 
 #include "position.h"
 
@@ -75,5 +76,20 @@ extern ReanalyzeStats LastReanalyzeStats;
 
 void clear_search_heuristics();
 SearchResult search(Position pos, const SearchLimits& limits, bool print_info);
+
+// Buscador isolado por thread (TT e heurísticas próprias) para geração de dados em paralelo sem contenção.
+class IsolatedSearcher {
+public:
+    explicit IsolatedSearcher(size_t hash_mb = 8);
+    ~IsolatedSearcher();
+    IsolatedSearcher(const IsolatedSearcher&) = delete;
+    IsolatedSearcher& operator=(const IsolatedSearcher&) = delete;
+    void new_game();
+    SearchResult search_nodes(const Position& pos, U64 nodes, int max_depth = 24, bool use_policy = false);
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
 
 }  // namespace rizoma

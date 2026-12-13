@@ -18,6 +18,7 @@
 #include <thread>
 #include <vector>
 
+#include "datagen.h"
 #include "eval.h"
 #include "lbm_policy.h"
 #include "movegen.h"
@@ -567,6 +568,10 @@ void uci_loop(int argc, char** argv) {
         load_policy(exe_dir() + "/models/policy.txt");
     }
     current_position().set_fen(Position::StartFEN);
+
+    if (arg_start < argc && std::string(argv[arg_start]) == "datagen") {
+        std::exit(datagen::run_cli(argc - arg_start - 1, argv + arg_start + 1));
+    }
 
     if (argc > arg_start) {  // modo de linha de comando: ./conexo bench 9  |  ./conexo perft 5
         std::string line;
