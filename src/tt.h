@@ -64,10 +64,10 @@ extern TranspositionTable TT;
 
 // Mates são guardados relativos ao nó, não à raiz.
 inline int score_to_tt(int s, int ply) {
-    return s >= VALUE_MATE_IN_MAX ? s + ply : s <= -VALUE_MATE_IN_MAX ? s - ply : s;
+    return s >= VALUE_TB_WIN_IN_MAX ? s + ply : s <= -VALUE_TB_WIN_IN_MAX ? s - ply : s;
 }
 inline int score_from_tt(int s, int ply) {
-    return s >= VALUE_MATE_IN_MAX ? s - ply : s <= -VALUE_MATE_IN_MAX ? s + ply : s;
+    return s >= VALUE_TB_WIN_IN_MAX ? s - ply : s <= -VALUE_TB_WIN_IN_MAX ? s + ply : s;
 }
 
 }  // namespace rizoma

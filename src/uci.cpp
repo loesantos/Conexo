@@ -25,6 +25,7 @@
 #include "nnue.h"
 #include "policy.h"
 #include "search.h"
+#include "syzygy.h"
 #include "tt.h"
 
 namespace rizoma {
@@ -335,6 +336,13 @@ bool handle(const std::string& line) {
         sync_print(std::string("id author ") + ENGINE_AUTHOR);
         sync_print("option name Hash type spin default 64 min 1 max 4096");
         sync_print("option name Threads type spin default 1 min 1 max 8");
+        sync_print("option name SyzygyPath type string default <empty>");
+        sync_print("option name SyzygyProbeDepth type spin default " + std::to_string(Options.syzygy_probe_depth) +
+                   " min 1 max 100");
+        sync_print("option name SyzygyProbeLimit type spin default " + std::to_string(Options.syzygy_probe_limit) +
+                   " min 0 max 7");
+        sync_print(std::string("option name Syzygy50MoveRule type check default ") +
+                   (Options.syzygy_50_move_rule ? "true" : "false"));
         sync_print("option name EvalFile type string default models/value.nnue");
         sync_print("option name PolicyFile type string default models/policy.txt");
         sync_print("option name NeuralPolicy type check default true");
@@ -396,6 +404,23 @@ bool handle(const std::string& line) {
         } else if (name == "Threads" && !value.empty()) {
             stop_and_join();
             Options.threads = std::clamp(std::stoi(value), 1, 8);
+        } else if (name == "SyzygyPath") {
+            stop_and_join();
+            const int n = syzygy::init(value);
+            TT.clear();
+            if (n > 0)
+                sync_print("info string Syzygy: " + std::to_string(n) + " pecas carregadas de " + syzygy::loaded_path());
+            else
+                sync_print("info string Syzygy: desativado");
+        } else if (name == "SyzygyProbeDepth" && !value.empty()) {
+            stop_and_join();
+            Options.syzygy_probe_depth = std::clamp(std::stoi(value), 1, 100);
+        } else if (name == "SyzygyProbeLimit" && !value.empty()) {
+            stop_and_join();
+            Options.syzygy_probe_limit = std::clamp(std::stoi(value), 0, 7);
+        } else if (name == "Syzygy50MoveRule") {
+            stop_and_join();
+            Options.syzygy_50_move_rule = value == "true";
         } else if (name == "EvalFile") {
             stop_and_join();
             load_net(value, true);
@@ -583,6 +608,7 @@ void uci_loop(int argc, char** argv) {
     bool preset_cnx5 = false;
     bool preset_cnx6 = false;
     std::string cli_eval;
+    std::string cli_syzygy;
     int arg_start = 1;
     while (arg_start < argc) {
         const std::string a = argv[arg_start];
@@ -600,6 +626,9 @@ void uci_loop(int argc, char** argv) {
             ++arg_start;
         } else if (a == "--eval" && arg_start + 1 < argc) {
             cli_eval = argv[arg_start + 1];
+            arg_start += 2;
+        } else if (a == "--syzygy" && arg_start + 1 < argc) {
+            cli_syzygy = argv[arg_start + 1];
             arg_start += 2;
         } else {
             break;
@@ -644,6 +673,7 @@ void uci_loop(int argc, char** argv) {
         load_policy(exe_dir() + "/models/policy.txt");
     }
     current_position().set_fen(Position::StartFEN);
+    if (!cli_syzygy.empty()) syzygy::init(cli_syzygy);
 
     if (arg_start < argc && std::string(argv[arg_start]) == "datagen") {
         std::exit(datagen::run_cli(argc - arg_start - 1, argv + arg_start + 1));
@@ -654,14 +684,19 @@ void uci_loop(int argc, char** argv) {
         for (int i = arg_start; i < argc; ++i) line += std::string(argv[i]) + (i + 1 < argc ? " " : "");
         handle(line);
         stop_and_join();
+        syzygy::shutdown();
         return;
     }
 
     std::string line;
     while (std::getline(std::cin, line)) {
-        if (!handle(line)) return;
+        if (!handle(line)) {
+            syzygy::shutdown();
+            return;
+        }
     }
     stop_and_join();
+    syzygy::shutdown();
 }
 
 }  // namespace rizoma

@@ -57,5 +57,7 @@ constexpr int MAX_PLY = 128;
 constexpr int VALUE_INF = 32001;
 constexpr int VALUE_MATE = 32000;
 constexpr int VALUE_MATE_IN_MAX = VALUE_MATE - MAX_PLY;
+constexpr int VALUE_TB_WIN = 28000;
+constexpr int VALUE_TB_WIN_IN_MAX = VALUE_TB_WIN - MAX_PLY;
 
 }  // namespace rizoma

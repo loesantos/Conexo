@@ -1,8 +1,10 @@
 CXX ?= g++
-CXXFLAGS ?= -O3 -march=native -std=c++17 -Wall -Wextra
+CC ?= gcc
+CXXFLAGS ?= -O3 -march=native -std=c++17 -Wall -Wextra -Isrc/fathom
+CFLAGS ?= -O3 -march=native -std=c11 -DTB_NO_HELPER_API -Isrc/fathom -Wno-unused-function -Wno-sign-compare -Wno-unused-parameter
 SRC := $(wildcard src/*.cpp)
-OBJ := $(patsubst src/%.cpp,build/%.o,$(SRC))
-TUNE_OBJ := $(patsubst src/%.cpp,build_tune/%.o,$(SRC))
+OBJ := $(patsubst src/%.cpp,build/%.o,$(SRC)) build/tbprobe.o
+TUNE_OBJ := $(patsubst src/%.cpp,build_tune/%.o,$(SRC)) build_tune/tbprobe.o
 PGO_DIR := build/pgo
 PGO_FLAGS := -flto=auto -fprofile-correction
 
@@ -20,9 +22,17 @@ build/%.o: src/%.cpp
 	@mkdir -p build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -pthread -MMD -MP -c $< -o $@
 
+build/tbprobe.o: src/fathom/tbprobe.c src/fathom/tbchess.c src/fathom/tbprobe.h src/fathom/tbconfig.h
+	@mkdir -p build
+	$(CC) $(CPPFLAGS) $(CFLAGS) -pthread -c $< -o $@
+
 build_tune/%.o: src/%.cpp
 	@mkdir -p build_tune
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -DTUNE_PARAMS -flto=auto -pthread -MMD -MP -c $< -o $@
+
+build_tune/tbprobe.o: src/fathom/tbprobe.c src/fathom/tbchess.c src/fathom/tbprobe.h src/fathom/tbconfig.h
+	@mkdir -p build_tune
+	$(CC) $(CPPFLAGS) $(CFLAGS) -flto=auto -pthread -c $< -o $@
 
 -include $(OBJ:.o=.d)
 -include $(TUNE_OBJ:.o=.d)
@@ -42,6 +52,7 @@ pgo:
 
 test: conexo
 	python3 tests/smoke.py
+	python3 tests/syzygy_test.py
 	python3 tests/perft_test.py ./conexo
 clean:
 	$(RM) -r build build_tune conexo conexo_tune

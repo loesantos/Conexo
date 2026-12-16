@@ -24,9 +24,13 @@ make pgo
 Para validar integridade, gerador de lances e paridade SIMD bit a bit:
 
 ```bash
-make test                  # smoke.py (UCI + política) + 20 posições de perft
+make test                  # smoke.py (UCI + política) + syzygy_test.py + 20 posições de perft
+make tune                  # compila ./conexo_tune (-DTUNE_PARAMS) para sintonização SPSA
 ./conexo --cnx6 nnuecheck  # 15.278 verificações: acumulador incremental + AVX-512 VNNI vs escalar (0 erros)
 ./conexo --cnx6 bench 10   # benchmark de nós e NPS
+
+# Opcional: baixar tablebases Syzygy 3-4-5 peças (WDL + DTZ, ~939 MiB -> tools/syzygy/)
+python3 train/download_syzygy.py
 ```
 
 ---
@@ -57,6 +61,8 @@ make test                  # smoke.py (UCI + política) + 20 posições de perft
   * **Consciência de peões passados (`PassedSpan` O(1)):** ordenação, proteção contra podas/LMR e extensão seletiva na 7ª fileira em finais (`<= 12` peças).
   * **Escala de finais teóricos** (bispos de cores opostas, fortalezas sem peões como `KRB/KRN vs KR`, rampa de 50 lances), aplicada na leitura sem acumulação na TT.
 * **`SmartTime v2`:** orçamento dinâmico por fase da partida, saída imediata em lance único, e escalonamento por estabilidade de melhor lance (*node fraction* + mudanças de PV) e *falling eval*.
+* **Tablebases Syzygy via Fathom (`src/syzygy.cpp`, `src/fathom/`):** sondagem **DTZ na raiz** (retorno imediato do lance ótimo respeitando regra dos 50 lances e repetição) e sondagem **WDL thread-safe** durante a busca (`tbhits` reportados via UCI). Ativado automaticamente em `./iniciar_conexo.sh` quando `tools/syzygy/` está instalado.
+* **Infraestrutura de Tuning SPSA (`make tune` + `train/spsa_tune.py`):** 30 parâmetros de busca expostos via `Tune*` no binário dedicado `conexo_tune` (zero overhead em produção via `constexpr SearchParams`), com sintonização noturna automática e validação SPRT em `train/overnight_spsa.sh`.
 
 ---
 
@@ -89,6 +95,8 @@ Medições realizadas em CPU de laptop **Intel Core i5-1035G1** (4C/8T, AVX-512 
 | `./conexo --cnx6 datagen ...` | Gerador multi-thread nativo em C++ de posições de autojogo com rótulos WDL (formato binário 32B). |
 | `setoption name Threads value N` | Número de threads Lazy SMP (`1..8`). |
 | `setoption name Hash value MB` | Tamanho da tabela de transposição (`1..4096` MiB, padrão `64`). |
+| `setoption name SyzygyPath value DIR` | Pasta das tablebases Syzygy (`.rtbw`/`.rtbz`); também aceito via `--syzygy DIR`. |
+| `setoption name SyzygyProbeDepth / Limit / 50MoveRule` | Profundidade mínima (`1..100`), limite de peças (`0..7`) e regra dos 50 lances nas sondagens Syzygy. |
 | `setoption name LbmWeight value W` | Peso do `LBM-BounceBack` na fusão com `CONEXO2` (`0..100`, padrão `50`). |
 | `setoption name SearchV6 value true/false` | Liga/desliga `SearchV6` + `SmartTime v2`. |
 | `policy` / `eval` / `d` | Inspeciona a política da raiz, avaliação NNUE/clássica ou o tabuleiro atual. |
@@ -100,13 +108,13 @@ Medições realizadas em CPU de laptop **Intel Core i5-1035G1** (4C/8T, AVX-512 
 
 ```text
 Conexo/
-├── src/                        # Motor C++17 (bitboard, datagen, movegen, nnue, lbm_policy, policy, search, tt, uci)
+├── src/                        # Motor C++17 (bitboard, datagen, movegen, nnue, lbm_policy, policy, search, syzygy, fathom/, tt, uci)
 ├── models/                     # Pesos prontos para uso (conexo6.nnue, lbm_policy.bin, policy_v2.txt + baseline v1)
-├── train/                      # Pipelines PyTorch CUDA (CNX6 WDL, rescore Stockfish, LBM-BounceBack, Policy v2)
-├── tests/                      # Suíte de regressão UCI (smoke.py), perft (perft_test.py) e match_pichess.py
+├── train/                      # Pipelines (CNX6 WDL, rescore SF, SPSA tuning, download_syzygy.py, LBM-BounceBack, Policy v2)
+├── tests/                      # Suíte de regressão UCI (smoke.py), Syzygy (syzygy_test.py), perft e match_pichess.py
 ├── experiments/                # Runners SPRT/distância (fastchess), disputas oficiais e PGNs
-├── iniciar_conexo.sh           # Lançador padrão do Conexo 6.0
-├── Makefile                    # Alvos: conexo (padrão), pgo (PGO+LTO), test, clean
+├── iniciar_conexo.sh           # Lançador padrão do Conexo 6.0 (auto-detecta tools/syzygy/)
+├── Makefile                    # Alvos: conexo (padrão), pgo (PGO+LTO), tune (SPSA), test, clean
 ├── Relatorio_LBM_BounceBack.md # Relatório técnico detalhado da arquitetura LBM-BounceBack
 ├── Projeto_Conexo_0_2.md       # Documento de arquitetura e plano de evolução do projeto
 └── LICENSE                     # GPL-3.0-or-later
@@ -117,4 +125,4 @@ Conexo/
 ## Créditos e Licença
 
 Distribuído sob a licença **GPL-3.0-or-later** (veja [LICENSE](LICENSE)).  
-O núcleo inicial em C++ derivou do **Projeto Rizoma** (GPL-3.0-or-later), evoluindo independentemente para as arquiteturas `CNX2–CNX6`, política `LBM-BounceBack`, `CONEXO2` DeepSets, `SearchV4–V6`, `datagen` nativo e otimizações AVX-512 VNNI/NNZ. Os treinamentos utilizaram avaliações públicas do Lichess / Stockfish e dados próprios de autojogo reavaliados com Stockfish 16.
+O núcleo inicial em C++ derivou do **Projeto Rizoma** (GPL-3.0-or-later), evoluindo independentemente para as arquiteturas `CNX2–CNX6`, política `LBM-BounceBack`, `CONEXO2` DeepSets, `SearchV4–V6`, `datagen` nativo e otimizações AVX-512 VNNI/NNZ. A sondagem de tablebases Syzygy utiliza a biblioteca **Fathom** (licença MIT, veja `src/fathom/LICENSE`). Os treinamentos utilizaram avaliações públicas do Lichess / Stockfish e dados próprios de autojogo reavaliados com Stockfish 16.

@@ -18,6 +18,7 @@
 #include "eval.h"
 #include "movegen.h"
 #include "policy.h"
+#include "syzygy.h"
 #include "tt.h"
 #include "uci.h"
 
@@ -169,6 +170,7 @@ struct Searcher {
     bool is_helper = false;
     std::atomic<bool>* smp_stop = nullptr;
     std::atomic<U64>* smp_nodes = nullptr;
+    std::atomic<U64>* smp_tbhits = nullptr;
     Clock::time_point start;
     long long soft_ms = 0, hard_ms = 0, active_hard_ms = 0;
     bool timed = false;
@@ -176,6 +178,8 @@ struct Searcher {
     bool local_stop = false;
     U64 nodes = 0;
     U64 reported_nodes = 0;
+    U64 tb_hits = 0;
+    U64 reported_tbhits = 0;
     U64 node_cap = 0;
     U64 root_best_nodes = 0;
     int nmp_min_ply = 0;
@@ -214,6 +218,10 @@ struct Searcher {
         if (smp_nodes && nodes > reported_nodes) {
             smp_nodes->fetch_add(nodes - reported_nodes, std::memory_order_relaxed);
             reported_nodes = nodes;
+        }
+        if (smp_tbhits && tb_hits > reported_tbhits) {
+            smp_tbhits->fetch_add(tb_hits - reported_tbhits, std::memory_order_relaxed);
+            reported_tbhits = tb_hits;
         }
     }
 
@@ -501,6 +509,34 @@ struct Searcher {
                 return s;
         }
 
+        // Sondagem Syzygy WDL durante a busca (thread-safe via Fathom).
+        const int tb_cap = std::min(syzygy::max_pieces(), Options.syzygy_probe_limit);
+        if (!root && excl == NO_MOVE && tb_cap > 0 && pos.castling == 0 && pos.halfmove == 0) {
+            const int pc = popcount(pos.occupied);
+            if (pc <= tb_cap && (pc < syzygy::max_pieces() || depth >= Options.syzygy_probe_depth)) {
+                const auto wdl = syzygy::probe_wdl(pos);
+                if (wdl != syzygy::WdlResult::NONE) {
+                    ++tb_hits;
+                    int tb_score = 0;
+                    Bound tb_bound = BOUND_EXACT;
+                    if (wdl == syzygy::WdlResult::WIN ||
+                        (!Options.syzygy_50_move_rule && wdl == syzygy::WdlResult::CURSED_WIN)) {
+                        tb_score = VALUE_TB_WIN - ply;
+                        tb_bound = BOUND_LOWER;
+                    } else if (wdl == syzygy::WdlResult::LOSS ||
+                               (!Options.syzygy_50_move_rule && wdl == syzygy::WdlResult::BLESSED_LOSS)) {
+                        tb_score = -VALUE_TB_WIN + ply;
+                        tb_bound = BOUND_UPPER;
+                    }
+                    if (tb_bound == BOUND_EXACT || (tb_bound == BOUND_LOWER ? tb_score >= beta : tb_score <= alpha)) {
+                        tt->store(tte, pos.key, NO_MOVE, score_to_tt(tb_score, ply), EVAL_NONE,
+                                  std::min(MAX_PLY - 1, depth + 6), tb_bound);
+                        return tb_score;
+                    }
+                }
+            }
+        }
+
         // Redução iterativa interna: sem lance da tabela, a ordem é pior; busca um nível a menos
         // (a próxima iteração já encontra o lance na tabela).
         if (Options.iir && depth >= 4 && tt_move == NO_MOVE && !in_check && excl == NO_MOVE) --depth;
@@ -579,7 +615,7 @@ struct Searcher {
 
         // Razoring (Fase 4): se avaliação estática está muito abaixo de alfa em baixa profundidade, verifica na qsearch.
         if (Options.search_v4 && !pv_node && !in_check && excl == NO_MOVE && depth <= Params.razor_depth &&
-            std::abs(alpha) < VALUE_MATE_IN_MAX && static_eval + Params.razor_base + Params.razor_mult * depth <= alpha) {
+            std::abs(alpha) < VALUE_TB_WIN_IN_MAX && static_eval + Params.razor_base + Params.razor_mult * depth <= alpha) {
             const int qv = qsearch(alpha, alpha + 1, ply);
             if (stopped()) return 0;
             if (qv <= alpha) return qv;
@@ -588,8 +624,8 @@ struct Searcher {
         // Poda de futilidade reversa (margem ajustada por improving e incerteza σ)
         int rfp_margin = Params.rfp_margin * (imp_on && improving ? depth - 1 : depth);
         if (unc_on) rfp_margin += std::clamp((eval_unc - 45) * depth / 2, -25 * depth, 60 * depth);
-        if (!pv_node && !in_check && excl == NO_MOVE && depth <= Params.rfp_depth && std::abs(beta) < VALUE_MATE_IN_MAX &&
-            prune_eval - rfp_margin >= beta)
+        if (!pv_node && !in_check && excl == NO_MOVE && depth <= Params.rfp_depth &&
+            std::abs(beta) < VALUE_TB_WIN_IN_MAX && prune_eval - rfp_margin >= beta)
             return prune_eval;
 
         // Lance nulo (com busca de verificação em finais/zugzwang na SearchV6)
@@ -621,8 +657,8 @@ struct Searcher {
 
         // ProbCut (Fase 4): se uma captura boa já supera beta + probcut_margin a profundidade reduzida, poda a subárvore.
         if (Options.search_v4 && !pv_node && !in_check && excl == NO_MOVE && depth >= 5 &&
-            std::abs(beta) < VALUE_MATE_IN_MAX) {
-            const int prob_beta = std::min(beta + Params.probcut_margin, VALUE_MATE_IN_MAX - 1);
+            std::abs(beta) < VALUE_TB_WIN_IN_MAX) {
+            const int prob_beta = std::min(beta + Params.probcut_margin, VALUE_TB_WIN_IN_MAX - 1);
             const int prob_depth = depth - 4;
             if (!(found && ttd.depth >= prob_depth && score_from_tt(ttd.score, ply) < prob_beta)) {
                 MoveList caps;
@@ -663,7 +699,7 @@ struct Searcher {
             tt_move != NO_MOVE && ttd.depth >= depth - 3 &&
             (ttd.bound == BOUND_LOWER || ttd.bound == BOUND_EXACT) && ply < 2 * root_depth) {
             const int tt_score = score_from_tt(ttd.score, ply);
-            if (std::abs(tt_score) < VALUE_MATE_IN_MAX) {
+            if (std::abs(tt_score) < VALUE_TB_WIN_IN_MAX) {
                 const int sbeta = tt_score - (Params.singular_mult * depth) / 10;
                 excluded[ply] = tt_move;
                 const int v = negamax((depth - 1) / 2, sbeta - 1, sbeta, ply, false, cut_node);
@@ -933,7 +969,7 @@ struct Searcher {
                 esc_thr || pawn_push_7 || (passed_push && relative_rank(us, to_sq(m)) >= 5);
             // Troca estática, calculada antes do lance (a poda só acontece depois, sem xeque).
             const bool see_prune = Options.see && !root && !in_check && depth <= Params.see_prune_depth && legal >= 1 &&
-                                   best > -VALUE_MATE_IN_MAX && !pawn_push_7 &&
+                                   best > -VALUE_TB_WIN_IN_MAX && !pawn_push_7 &&
                                    !pos.see_ge(m, quiet ? -Params.see_quiet * depth : -Params.see_cap * depth);
 
             pos.make(m);
@@ -951,7 +987,7 @@ struct Searcher {
             }
 
             // Podas de lances silenciosos em profundidade baixa
-            if (!pv_node && !in_check && !gives_check && quiet && legal > 1 && best > -VALUE_MATE_IN_MAX) {
+            if (!pv_node && !in_check && !gives_check && quiet && legal > 1 && best > -VALUE_TB_WIN_IN_MAX) {
                 if (depth <= Params.lmp_depth && legal > lmp_count && !protect_quiet) {
                     pos.unmake(m);
                     continue;
@@ -1387,11 +1423,14 @@ struct Searcher {
             if (print_info) {
                 flush_nodes();
                 const U64 shown_nodes = smp_nodes ? smp_nodes->load(std::memory_order_relaxed) : nodes;
+                const U64 shown_tbhits = smp_tbhits ? smp_tbhits->load(std::memory_order_relaxed) : tb_hits;
                 const long long ms = elapsed();
                 std::ostringstream o;
                 o << "info depth " << root_depth << " seldepth " << seldepth << " score " << score_str(s)
                   << " nodes " << shown_nodes << " nps " << (ms > 0 ? shown_nodes * 1000 / ms : shown_nodes)
-                  << " time " << ms << " hashfull " << tt->hashfull() << " pv";
+                  << " time " << ms << " hashfull " << tt->hashfull();
+                if (shown_tbhits > 0) o << " tbhits " << shown_tbhits;
+                o << " pv";
                 for (int i = 0; i < pv_len[0]; ++i) o << ' ' << move_to_uci(pv[0][i]);
                 sync_print(o.str());
             }
@@ -1627,11 +1666,14 @@ SearchResult IsolatedSearcher::search_nodes(const Position& pos, U64 nodes, int 
     s->is_helper = false;
     s->smp_stop = nullptr;
     s->smp_nodes = nullptr;
+    s->smp_tbhits = nullptr;
     s->timed = false;
     s->clock_mode = false;
     s->local_stop = false;
     s->nodes = 0;
     s->reported_nodes = 0;
+    s->tb_hits = 0;
+    s->reported_tbhits = 0;
     s->node_cap = nodes;
     s->root_best_nodes = 0;
     s->nmp_min_ply = 0;
@@ -1644,6 +1686,22 @@ SearchResult IsolatedSearcher::search_nodes(const Position& pos, U64 nodes, int 
 
 SearchResult search(Position pos, const SearchLimits& limits, bool print_info) {
     init_search_tables();
+
+    // Sondagem Syzygy DTZ na raiz: se a posição já está na base de finais, retorna imediatamente o lance ótimo DTZ.
+    const int root_tb_cap = std::min(syzygy::max_pieces(), Options.syzygy_probe_limit);
+    if (!limits.infinite && root_tb_cap > 0 && pos.castling == 0 && popcount(pos.occupied) <= root_tb_cap) {
+        const auto tb = syzygy::probe_root(pos, Options.syzygy_50_move_rule);
+        if (tb.hit) {
+            if (print_info) {
+                std::ostringstream o;
+                o << "info depth 1 seldepth 1 score cp " << tb.score
+                  << " nodes 1 nps 1000 time 1 tbhits 1 pv " << move_to_uci(tb.best_move);
+                sync_print(o.str());
+            }
+            return SearchResult{tb.best_move, tb.score, 1, 1};
+        }
+    }
+
     const int nthreads = std::clamp(Options.threads, 1, 8);
     // Pré-aloca heurísticas antes de lançar threads para evitar realocação concorrente.
     for (int t = 0; t < nthreads; ++t) (void)get_heuristics(t);
@@ -1661,6 +1719,7 @@ SearchResult search(Position pos, const SearchLimits& limits, bool print_info) {
 
     std::atomic<bool> smp_stop{false};
     std::atomic<U64> smp_nodes{0};
+    std::atomic<U64> smp_tbhits{0};
     pos.refresh_accumulator();
     TT.new_search();
 
@@ -1678,11 +1737,12 @@ SearchResult search(Position pos, const SearchLimits& limits, bool print_info) {
     main_s->is_helper = false;
     main_s->smp_stop = &smp_stop;
     main_s->smp_nodes = &smp_nodes;
+    main_s->smp_tbhits = &smp_tbhits;
 
     std::vector<std::thread> helpers;
     helpers.reserve(size_t(nthreads - 1));
     for (int t = 1; t < nthreads; ++t) {
-        helpers.emplace_back([pos, limits, t, &smp_stop, &smp_nodes, &shared_root]() {
+        helpers.emplace_back([pos, limits, t, &smp_stop, &smp_nodes, &smp_tbhits, &shared_root]() {
             auto hs = std::make_unique<Searcher>();
             hs->pos = pos;
             hs->limits = limits;
@@ -1693,6 +1753,7 @@ SearchResult search(Position pos, const SearchLimits& limits, bool print_info) {
             hs->is_helper = true;
             hs->smp_stop = &smp_stop;
             hs->smp_nodes = &smp_nodes;
+            hs->smp_tbhits = &smp_tbhits;
             hs->run(false);
         });
     }

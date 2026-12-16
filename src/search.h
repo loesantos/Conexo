@@ -70,6 +70,11 @@ struct SearchOptions {
     bool cont_hist = true;    // histórico de continuação: bom lance depois do lance anterior do adversário
     bool null_eval = true;    // o lance nulo reduz mais quanto mais a avaliação passa de beta
     bool tt_eval = true;      // o valor da tabela corrige a avaliação estática usada nas podas
+
+    // Tablebases Syzygy (Fathom)
+    int syzygy_probe_depth = 1;
+    int syzygy_probe_limit = 6;
+    bool syzygy_50_move_rule = true;
 };
 extern SearchOptions Options;
 extern ReanalyzeStats LastReanalyzeStats;
