@@ -26,6 +26,9 @@ namespace rizoma {
 std::atomic<bool> StopSearch{false};
 SearchOptions Options;
 ReanalyzeStats LastReanalyzeStats;
+#ifdef TUNE_PARAMS
+SearchParams Params;
+#endif
 
 namespace {
 
@@ -535,7 +538,7 @@ struct Searcher {
                     const int npw = heur->non_pawn_corr[us_c][WHITE][pos.non_pawn_key[WHITE] & 16383];
                     const int npb = heur->non_pawn_corr[us_c][BLACK][pos.non_pawn_key[BLACK] & 16383];
                     const int mc = heur->minor_corr[us_c][pos.minor_key & 16383];
-                    corr = std::clamp((pc * 10 + npw * 7 + npb * 7 + mc * 6) / 480, -180, 180);
+                    corr = std::clamp((pc * 10 + npw * 7 + npb * 7 + mc * 6) / Params.corr_div, -180, 180);
                     if (depth >= 3) {
                         nnue::extract_latent32(pos.accumulator(), us_c, latent_stack[ply]);
                         has_latent[ply] = true;
@@ -575,24 +578,25 @@ struct Searcher {
         const bool imp_on = Options.improving;
 
         // Razoring (Fase 4): se avaliação estática está muito abaixo de alfa em baixa profundidade, verifica na qsearch.
-        if (Options.search_v4 && !pv_node && !in_check && excl == NO_MOVE && depth <= 3 &&
-            std::abs(alpha) < VALUE_MATE_IN_MAX && static_eval + 260 + 180 * depth <= alpha) {
+        if (Options.search_v4 && !pv_node && !in_check && excl == NO_MOVE && depth <= Params.razor_depth &&
+            std::abs(alpha) < VALUE_MATE_IN_MAX && static_eval + Params.razor_base + Params.razor_mult * depth <= alpha) {
             const int qv = qsearch(alpha, alpha + 1, ply);
             if (stopped()) return 0;
             if (qv <= alpha) return qv;
         }
 
         // Poda de futilidade reversa (margem ajustada por improving e incerteza σ)
-        int rfp_margin = 85 * (imp_on && improving ? depth - 1 : depth);
+        int rfp_margin = Params.rfp_margin * (imp_on && improving ? depth - 1 : depth);
         if (unc_on) rfp_margin += std::clamp((eval_unc - 45) * depth / 2, -25 * depth, 60 * depth);
-        if (!pv_node && !in_check && excl == NO_MOVE && depth <= 6 && std::abs(beta) < VALUE_MATE_IN_MAX &&
+        if (!pv_node && !in_check && excl == NO_MOVE && depth <= Params.rfp_depth && std::abs(beta) < VALUE_MATE_IN_MAX &&
             prune_eval - rfp_margin >= beta)
             return prune_eval;
 
         // Lance nulo (com busca de verificação em finais/zugzwang na SearchV6)
         if (!pv_node && !in_check && excl == NO_MOVE && allow_null && ply >= nmp_min_ply && depth >= 3 &&
             prune_eval >= beta && pos.has_non_pawn_material(pos.stm)) {
-            int R = 3 + depth / 4 + (Options.null_eval ? std::min((prune_eval - beta) / 200, 3) : 0);
+            int R = Params.nmp_base + depth / Params.nmp_div +
+                    (Options.null_eval ? std::min((prune_eval - beta) / Params.nmp_eval_div, 3) : 0);
             if (unc_on && eval_unc >= 110) R = std::max(2, R - 1);
             pos.make_null();
             tt->prefetch(pos.key);
@@ -615,10 +619,10 @@ struct Searcher {
             }
         }
 
-        // ProbCut (Fase 4): se uma captura boa já supera beta + 200 a profundidade reduzida, poda a subárvore.
+        // ProbCut (Fase 4): se uma captura boa já supera beta + probcut_margin a profundidade reduzida, poda a subárvore.
         if (Options.search_v4 && !pv_node && !in_check && excl == NO_MOVE && depth >= 5 &&
             std::abs(beta) < VALUE_MATE_IN_MAX) {
-            const int prob_beta = std::min(beta + 200, VALUE_MATE_IN_MAX - 1);
+            const int prob_beta = std::min(beta + Params.probcut_margin, VALUE_MATE_IN_MAX - 1);
             const int prob_depth = depth - 4;
             if (!(found && ttd.depth >= prob_depth && score_from_tt(ttd.score, ply) < prob_beta)) {
                 MoveList caps;
@@ -655,19 +659,20 @@ struct Searcher {
 
         // Extensão singular (com Double Extension +2 e Negative Extension -1 na Fase 4).
         int singular_ext = 0;
-        if (Options.singular && !root && excl == NO_MOVE && depth >= 8 && found && tt_move != NO_MOVE &&
-            ttd.depth >= depth - 3 && (ttd.bound == BOUND_LOWER || ttd.bound == BOUND_EXACT) &&
-            ply < 2 * root_depth) {
+        if (Options.singular && !root && excl == NO_MOVE && depth >= Params.singular_depth && found &&
+            tt_move != NO_MOVE && ttd.depth >= depth - 3 &&
+            (ttd.bound == BOUND_LOWER || ttd.bound == BOUND_EXACT) && ply < 2 * root_depth) {
             const int tt_score = score_from_tt(ttd.score, ply);
             if (std::abs(tt_score) < VALUE_MATE_IN_MAX) {
-                const int sbeta = tt_score - 2 * depth;
+                const int sbeta = tt_score - (Params.singular_mult * depth) / 10;
                 excluded[ply] = tt_move;
                 const int v = negamax((depth - 1) / 2, sbeta - 1, sbeta, ply, false, cut_node);
                 excluded[ply] = NO_MOVE;
                 if (stopped()) return 0;
                 if (v < sbeta) {
                     singular_ext = 1;
-                    if (Options.search_v4 && !pv_node && v < sbeta - 25 && double_exts[ply] < 6) singular_ext = 2;
+                    if (Options.search_v4 && !pv_node && v < sbeta - Params.double_ext_margin && double_exts[ply] < 6)
+                        singular_ext = 2;
                 } else if (sbeta >= beta) {
                     return sbeta;
                 } else if (Options.search_v4 && tt_score >= beta) {
@@ -879,7 +884,11 @@ struct Searcher {
             }
         };
 
-        const int lmp_count = imp_on && !improving ? (3 + 4 * depth) / 2 + 1 : 3 + 4 * depth;
+        const int lmp_count = (Params.lmp_quad > 0)
+                                  ? ((Params.lmp_base + (Params.lmp_quad * depth * depth) / 10) /
+                                     (imp_on && !improving ? 2 : 1))
+                                  : (imp_on && !improving ? (Params.lmp_base + Params.lmp_mult * depth) / 2 + 1
+                                                          : Params.lmp_base + Params.lmp_mult * depth);
 
         const Color us = pos.stm;
         const int orig_alpha = alpha;
@@ -923,9 +932,9 @@ struct Searcher {
             const bool protect_quiet =
                 esc_thr || pawn_push_7 || (passed_push && relative_rank(us, to_sq(m)) >= 5);
             // Troca estática, calculada antes do lance (a poda só acontece depois, sem xeque).
-            const bool see_prune = Options.see && !root && !in_check && depth <= 6 && legal >= 1 &&
+            const bool see_prune = Options.see && !root && !in_check && depth <= Params.see_prune_depth && legal >= 1 &&
                                    best > -VALUE_MATE_IN_MAX && !pawn_push_7 &&
-                                   !pos.see_ge(m, quiet ? -50 * depth : -100 * depth);
+                                   !pos.see_ge(m, quiet ? -Params.see_quiet * depth : -Params.see_cap * depth);
 
             pos.make(m);
             tt->prefetch(pos.key);
@@ -943,16 +952,17 @@ struct Searcher {
 
             // Podas de lances silenciosos em profundidade baixa
             if (!pv_node && !in_check && !gives_check && quiet && legal > 1 && best > -VALUE_MATE_IN_MAX) {
-                if (depth <= 3 && legal > lmp_count && !protect_quiet) {
+                if (depth <= Params.lmp_depth && legal > lmp_count && !protect_quiet) {
                     pos.unmake(m);
                     continue;
                 }
-                if (Options.search_v4 && depth <= 4 && q_hist < -2400 * depth && !protect_quiet) {
+                if (Options.search_v4 && depth <= Params.hist_prune_depth && q_hist < -Params.hist_prune_mult * depth &&
+                    !protect_quiet) {
                     pos.unmake(m);
                     continue;
                 }
-                if (depth <= 2 && !protect_quiet) {
-                    int fp_margin = 120 * depth;
+                if (depth <= Params.fp_depth && !protect_quiet) {
+                    int fp_margin = Params.fp_base + Params.fp_margin * depth;
                     if (unc_on) fp_margin += std::clamp((eval_unc - 45) * depth, -30 * depth, 90 * depth);
                     if (prune_eval + fp_margin <= alpha) {
                         pos.unmake(m);
@@ -1003,7 +1013,7 @@ struct Searcher {
                     else if (passed_push) --r;
                     if (tt_cap && quiet && !cut_node && !protect_quiet) ++r;
                     if (Options.hist_lmr && quiet) {
-                        if (Options.search_v5) r -= q_hist / 11000;
+                        if (Options.search_v5) r -= q_hist / Params.hist_lmr_div;
                         else if (Options.search_v4) r -= q_hist / 10000;
                         else r -= heur->history[us][from_sq(m)][to_sq(m)] / 8192;
                     }
@@ -1087,7 +1097,7 @@ struct Searcher {
                     alpha = s;
                     update_pv(ply, m);
                     if (s >= beta) {
-                        const int bonus = std::min(depth * depth, 400);
+                        const int bonus = std::min(depth * depth, Params.hist_bonus_max);
                         if (quiet) {
                             if (heur->killers[ply][0] != m) {
                                 heur->killers[ply][1] = heur->killers[ply][0];
@@ -1319,7 +1329,7 @@ struct Searcher {
             const U64 iter_start_nodes = nodes;
             root_best_nodes = 0;
             seldepth = 0;
-            int delta = Options.search_v5 ? 20 : 30, alpha = -VALUE_INF, beta = VALUE_INF;
+            int delta = Options.search_v5 ? Params.asp_delta : 30, alpha = -VALUE_INF, beta = VALUE_INF;
             if (root_depth >= 5) {
                 alpha = std::max(prev - delta, -VALUE_INF);
                 beta = std::min(prev + delta, VALUE_INF);
@@ -1543,11 +1553,17 @@ struct Searcher {
     }
 };
 
+void fill_reductions() {
+    const double base = Params.lmr_base / 100.0;
+    const double div = std::max(0.5, Params.lmr_div / 100.0);
+    for (int d = 1; d < 64; ++d)
+        for (int m = 1; m < 64; ++m) Reductions[d][m] = int(base + std::log(d) * std::log(m) / div);
+}
+
 void init_search_tables() {
     static std::once_flag flag;
     std::call_once(flag, []() {
-        for (int d = 1; d < 64; ++d)
-            for (int m = 1; m < 64; ++m) Reductions[d][m] = int(0.75 + std::log(d) * std::log(m) / 2.25);
+        fill_reductions();
         for (int s = 0; s < 64; ++s) {
             const int f = file_of(s), r = rank_of(s);
             U64 files = FILE_A_BB << f;
@@ -1563,6 +1579,10 @@ void init_search_tables() {
 }
 
 }  // namespace
+
+#ifdef TUNE_PARAMS
+void rebuild_reductions() { fill_reductions(); }
+#endif
 
 void clear_search_heuristics() {
     for (auto& h : ThreadData)

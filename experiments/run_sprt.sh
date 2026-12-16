@@ -31,6 +31,23 @@ if [[ ! -f "$BOOK" ]]; then
   exit 1
 fi
 
+# Verificação pré-voo: garante que ambos os binários carregaram uma rede NNUE real
+# (evita fallback silencioso para avaliação clássica se o binário estiver em subpasta).
+check_nnue() {
+  local label="$1"
+  local bin="$2"
+  local out
+  out="$(printf "eval\nquit\n" | "$bin" --cnx6 2>&1)"
+  if ! grep -q "Avaliacao NNUE" <<<"$out"; then
+    echo "ERRO CRÍTICO: $label ($bin) NÃO carregou rede NNUE!" >&2
+    echo "$out" >&2
+    exit 1
+  fi
+  local line
+  line="$(grep "Avaliacao NNUE" <<<"$out" | head -n 1)"
+  echo "  [$label NNUE] $line"
+}
+
 echo "================================================================"
 echo "Conexo SPRT (fastchess)"
 echo "  Novo : $NEW_BIN (--cnx6 $EXTRA_NEW)"
@@ -38,6 +55,8 @@ echo "  Base : $BASE_BIN (--cnx6 $EXTRA_BASE)"
 echo "  TC   : $TC | Threads=$THREADS | Hash=$HASH MiB | Concurrency=$CONC"
 echo "  SPRT : [$ELO0, $ELO1] alpha=0.05 beta=0.05 (logistic, pentanomial)"
 echo "  PGN  : $PGN_OUT"
+check_nnue "Novo" "$NEW_BIN"
+check_nnue "Base" "$BASE_BIN"
 echo "================================================================"
 
 exec "$FASTCHESS" \

@@ -74,6 +74,50 @@ struct SearchOptions {
 extern SearchOptions Options;
 extern ReanalyzeStats LastReanalyzeStats;
 
+// Parâmetros numéricos de poda e redução da busca.
+// No binário de produção (sem -DTUNE_PARAMS) são constexpr com zero overhead;
+// no binário de ajuste (make tune -> conexo_tune) são mutáveis via opções UCI Tune*.
+struct SearchParams {
+    int rfp_depth = 6;
+    int rfp_margin = 85;
+    int razor_depth = 3;
+    int razor_base = 260;
+    int razor_mult = 180;
+    int nmp_base = 3;
+    int nmp_div = 4;
+    int nmp_eval_div = 200;
+    int probcut_margin = 200;
+    int singular_depth = 8;
+    int singular_mult = 20;      // em décimos de cp por ply (20 => 2 * depth)
+    int double_ext_margin = 25;
+    int lmp_depth = 3;
+    int lmp_base = 3;
+    int lmp_mult = 4;            // modo linear (quando lmp_quad == 0)
+    int lmp_quad = 0;            // >0 ativa LMP quadrático: lmp_base + (lmp_quad * d * d) / 10
+    int fp_depth = 2;
+    int fp_base = 0;
+    int fp_margin = 120;
+    int hist_prune_depth = 4;
+    int hist_prune_mult = 2400;
+    int see_prune_depth = 6;
+    int see_quiet = 50;
+    int see_cap = 100;
+    int lmr_base = 75;           // em centésimos (75 => 0.75)
+    int lmr_div = 225;           // em centésimos (225 => 2.25)
+    int hist_lmr_div = 11000;
+    int corr_div = 480;
+    int asp_delta = 20;
+    int hist_bonus_max = 400;
+};
+
+#ifdef TUNE_PARAMS
+extern SearchParams Params;
+void rebuild_reductions();
+#else
+inline constexpr SearchParams Params{};
+inline void rebuild_reductions() {}
+#endif
+
 void clear_search_heuristics();
 SearchResult search(Position pos, const SearchLimits& limits, bool print_info);
 

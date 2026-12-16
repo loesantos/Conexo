@@ -1,8 +1,11 @@
 # Build & binários compilados
 /conexo
+/conexo_tune
 /build/
+/build_tune/
 /tools/
 /patches/
+/config.json
 *.o
 *.d
 *.so
@@ -26,6 +29,7 @@ experiments/*.npz
 experiments/*.bin
 experiments/*.offset
 experiments/*.log
+experiments/spsa_*.json
 experiments/sprt_*.pgn
 experiments/sf_distance/
 experiments/policy_v2_cnx5.txt

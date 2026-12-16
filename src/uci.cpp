@@ -34,6 +34,49 @@ namespace {
 std::mutex IoMutex;
 std::thread Worker;
 std::string ActiveEngineName = ENGINE_NAME;
+
+#ifdef TUNE_PARAMS
+struct TuneEntry {
+    const char* name;
+    int* ptr;
+    int lo;
+    int hi;
+    bool rebuild_lmr;
+};
+
+const TuneEntry TuneTable[] = {
+    {"TuneRfpDepth", &Params.rfp_depth, 3, 10, false},
+    {"TuneRfpMargin", &Params.rfp_margin, 40, 150, false},
+    {"TuneRazorDepth", &Params.razor_depth, 0, 5, false},
+    {"TuneRazorBase", &Params.razor_base, 100, 500, false},
+    {"TuneRazorMult", &Params.razor_mult, 60, 350, false},
+    {"TuneNmpBase", &Params.nmp_base, 2, 5, false},
+    {"TuneNmpDiv", &Params.nmp_div, 2, 8, false},
+    {"TuneNmpEvalDiv", &Params.nmp_eval_div, 80, 400, false},
+    {"TuneProbcutMargin", &Params.probcut_margin, 100, 350, false},
+    {"TuneSingularDepth", &Params.singular_depth, 5, 12, false},
+    {"TuneSingularMult", &Params.singular_mult, 10, 40, false},
+    {"TuneDoubleExtMargin", &Params.double_ext_margin, 5, 80, false},
+    {"TuneLmpDepth", &Params.lmp_depth, 2, 8, false},
+    {"TuneLmpBase", &Params.lmp_base, 1, 10, false},
+    {"TuneLmpMult", &Params.lmp_mult, 1, 8, false},
+    {"TuneLmpQuad", &Params.lmp_quad, 0, 25, false},
+    {"TuneFpDepth", &Params.fp_depth, 1, 8, false},
+    {"TuneFpBase", &Params.fp_base, 0, 250, false},
+    {"TuneFpMargin", &Params.fp_margin, 50, 220, false},
+    {"TuneHistPruneDepth", &Params.hist_prune_depth, 2, 7, false},
+    {"TuneHistPruneMult", &Params.hist_prune_mult, 800, 5000, false},
+    {"TuneSeePruneDepth", &Params.see_prune_depth, 3, 9, false},
+    {"TuneSeeQuiet", &Params.see_quiet, 20, 120, false},
+    {"TuneSeeCap", &Params.see_cap, 40, 200, false},
+    {"TuneLmrBase", &Params.lmr_base, 20, 150, true},
+    {"TuneLmrDiv", &Params.lmr_div, 130, 360, true},
+    {"TuneHistLmrDiv", &Params.hist_lmr_div, 4000, 22000, false},
+    {"TuneCorrDiv", &Params.corr_div, 200, 900, false},
+    {"TuneAspDelta", &Params.asp_delta, 8, 45, false},
+    {"TuneHistBonusMax", &Params.hist_bonus_max, 200, 800, false},
+};
+#endif
 Position& current_position() {
     static Position pos;
     return pos;
@@ -53,7 +96,12 @@ bool file_exists(const std::string& p) { return access(p.c_str(), R_OK) == 0; }
 
 std::string resolve_net(const std::string& name) {
     if (name.empty() || name == "none" || name[0] == '/' || file_exists(name)) return name;
-    return exe_dir() + "/" + name;
+    const std::string base = exe_dir();
+    for (const char* prefix : {"/", "/../", "/../../"}) {
+        const std::string cand = base + prefix + name;
+        if (file_exists(cand)) return cand;
+    }
+    return base + "/" + name;
 }
 
 void load_net(const std::string& name, bool verbose) {
@@ -321,6 +369,12 @@ bool handle(const std::string& line) {
         sync_print(std::string("option name ContHistory type check default ") + (Options.cont_hist ? "true" : "false"));
         sync_print(std::string("option name NullMoveEval type check default ") + (Options.null_eval ? "true" : "false"));
         sync_print(std::string("option name TTEval type check default ") + (Options.tt_eval ? "true" : "false"));
+#ifdef TUNE_PARAMS
+        for (const auto& te : TuneTable) {
+            sync_print(std::string("option name ") + te.name + " type spin default " + std::to_string(*te.ptr) +
+                       " min " + std::to_string(te.lo) + " max " + std::to_string(te.hi));
+        }
+#endif
         sync_print("uciok");
     } else if (cmd == "isready") {
         sync_print("readyok");
@@ -425,6 +479,18 @@ bool handle(const std::string& line) {
             stop_and_join();
             Options.tt_eval = value == "true";
         }
+#ifdef TUNE_PARAMS
+        else if (!value.empty()) {
+            for (const auto& te : TuneTable) {
+                if (name == te.name) {
+                    stop_and_join();
+                    *te.ptr = std::clamp(std::stoi(value), te.lo, te.hi);
+                    if (te.rebuild_lmr) rebuild_reductions();
+                    break;
+                }
+            }
+        }
+#endif
     } else if (cmd == "position") {
         stop_and_join();
         cmd_position(in);
@@ -542,25 +608,28 @@ void uci_loop(int argc, char** argv) {
     if (preset_cnx3 || preset_cnx4 || preset_cnx5 || preset_cnx6) {
         ActiveEngineName = preset_cnx6 ? "Conexo 6.0"
                                        : (preset_cnx5 ? "Conexo 5.0" : (preset_cnx4 ? "Conexo 4.0" : "Conexo 3.0"));
+        auto find_model = [](const std::string& rel) -> std::string {
+            const std::string p = resolve_net(rel);
+            return file_exists(p) ? p : std::string();
+        };
+        const std::string m6 = find_model("models/conexo6.nnue");
+        const std::string m5 = find_model("models/conexo5.nnue");
+        const std::string m4 = find_model("models/conexo4.nnue");
+        const std::string m3 = find_model("models/conexo3.nnue");
         const std::string net_path = !cli_eval.empty() ? cli_eval
-            : (preset_cnx6 && file_exists(exe_dir() + "/models/conexo6.nnue")
-                   ? exe_dir() + "/models/conexo6.nnue"
-                   : ((preset_cnx5 || preset_cnx6) && file_exists(exe_dir() + "/models/conexo5.nnue")
-                          ? exe_dir() + "/models/conexo5.nnue"
-                          : ((preset_cnx4 || preset_cnx5 || preset_cnx6) && file_exists(exe_dir() + "/models/conexo4.nnue")
-                                 ? exe_dir() + "/models/conexo4.nnue"
-                                 : (file_exists(exe_dir() + "/models/conexo3.nnue")
-                                        ? exe_dir() + "/models/conexo3.nnue"
-                                        : exe_dir() + "/models/value.nnue"))));
+            : (preset_cnx6 && !m6.empty() ? m6
+               : ((preset_cnx5 || preset_cnx6) && !m5.empty() ? m5
+                  : ((preset_cnx4 || preset_cnx5 || preset_cnx6) && !m4.empty() ? m4
+                     : (!m3.empty() ? m3 : resolve_net("models/value.nnue")))));
         load_net(net_path, false);
         if (arg_start < argc && std::string(argv[arg_start]) == "extract_v2") std::exit(policy::extract_v2());
-        const std::string pol_v2 = exe_dir() + "/models/policy_v2.txt";
-        const std::string mpv_pol = exe_dir() + "/experiments/policy_multipv.txt";
-        if (file_exists(pol_v2)) load_policy(pol_v2);
-        else if (file_exists(mpv_pol)) load_policy(mpv_pol);
-        else load_policy(exe_dir() + "/models/policy.txt");
-        const std::string lbm_pol = exe_dir() + "/models/lbm_policy.bin";
-        if (file_exists(lbm_pol)) load_lbm_policy(lbm_pol);
+        const std::string pol_v2 = find_model("models/policy_v2.txt");
+        const std::string mpv_pol = find_model("experiments/policy_multipv.txt");
+        if (!pol_v2.empty()) load_policy(pol_v2);
+        else if (!mpv_pol.empty()) load_policy(mpv_pol);
+        else load_policy(resolve_net("models/policy.txt"));
+        const std::string lbm_pol = find_model("models/lbm_policy.bin");
+        if (!lbm_pol.empty()) load_lbm_policy(lbm_pol);
         Options.fast_eval = true;
         Options.smart_time = true;
         Options.online_adapt = true;
