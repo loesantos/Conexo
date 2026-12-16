@@ -23,8 +23,7 @@ pgo:
 	@rm -rf $(PGO_DIR) build/*.o build/*.d conexo
 	@mkdir -p $(PGO_DIR)
 	$(MAKE) -j4 CXXFLAGS="$(CXXFLAGS) $(PGO_FLAGS) -fprofile-generate=$(PGO_DIR)" LDFLAGS="$(LDFLAGS) $(PGO_FLAGS) -fprofile-generate=$(PGO_DIR)" conexo
-	./conexo --cnx5 bench 11 >/dev/null
-	./conexo --cnx4 bench 9 >/dev/null
+	./conexo --cnx6 bench 11 >/dev/null
 	./conexo bench 8 >/dev/null
 	@rm -f build/*.o build/*.d conexo
 	$(MAKE) -j4 CXXFLAGS="$(CXXFLAGS) $(PGO_FLAGS) -fprofile-use=$(PGO_DIR) -Wno-missing-profile" LDFLAGS="$(LDFLAGS) $(PGO_FLAGS) -fprofile-use=$(PGO_DIR)" conexo

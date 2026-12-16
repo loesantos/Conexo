@@ -33,16 +33,16 @@ fi
 
 echo "================================================================"
 echo "Conexo SPRT (fastchess)"
-echo "  Novo : $NEW_BIN (--cnx5 $EXTRA_NEW)"
-echo "  Base : $BASE_BIN (--cnx5 $EXTRA_BASE)"
+echo "  Novo : $NEW_BIN (--cnx6 $EXTRA_NEW)"
+echo "  Base : $BASE_BIN (--cnx6 $EXTRA_BASE)"
 echo "  TC   : $TC | Threads=$THREADS | Hash=$HASH MiB | Concurrency=$CONC"
 echo "  SPRT : [$ELO0, $ELO1] alpha=0.05 beta=0.05 (logistic, pentanomial)"
 echo "  PGN  : $PGN_OUT"
 echo "================================================================"
 
 exec "$FASTCHESS" \
-  -engine cmd="$NEW_BIN" args="--cnx5" name=conexo_novo ${EXTRA_NEW} \
-  -engine cmd="$BASE_BIN" args="--cnx5" name=conexo_base ${EXTRA_BASE} \
+  -engine cmd="$NEW_BIN" args="--cnx6" name=conexo_novo ${EXTRA_NEW} \
+  -engine cmd="$BASE_BIN" args="--cnx6" name=conexo_base ${EXTRA_BASE} \
   -each tc="$TC" option.Threads="$THREADS" option.Hash="$HASH" \
   -openings file="$BOOK" format=epd order=random \
   -rounds 20000 -games 2 -repeat -concurrency "$CONC" \

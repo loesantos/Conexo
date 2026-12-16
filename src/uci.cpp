@@ -515,6 +515,7 @@ void uci_loop(int argc, char** argv) {
     bool preset_cnx3 = false;
     bool preset_cnx4 = false;
     bool preset_cnx5 = false;
+    bool preset_cnx6 = false;
     std::string cli_eval;
     int arg_start = 1;
     while (arg_start < argc) {
@@ -528,6 +529,9 @@ void uci_loop(int argc, char** argv) {
         } else if (a == "--cnx5") {
             preset_cnx5 = true;
             ++arg_start;
+        } else if (a == "--cnx6") {
+            preset_cnx6 = true;
+            ++arg_start;
         } else if (a == "--eval" && arg_start + 1 < argc) {
             cli_eval = argv[arg_start + 1];
             arg_start += 2;
@@ -535,16 +539,19 @@ void uci_loop(int argc, char** argv) {
             break;
         }
     }
-    if (preset_cnx3 || preset_cnx4 || preset_cnx5) {
-        ActiveEngineName = preset_cnx5 ? "Conexo 5.0" : (preset_cnx4 ? "Conexo 4.0" : "Conexo 3.0");
+    if (preset_cnx3 || preset_cnx4 || preset_cnx5 || preset_cnx6) {
+        ActiveEngineName = preset_cnx6 ? "Conexo 6.0"
+                                       : (preset_cnx5 ? "Conexo 5.0" : (preset_cnx4 ? "Conexo 4.0" : "Conexo 3.0"));
         const std::string net_path = !cli_eval.empty() ? cli_eval
-            : (preset_cnx5 && file_exists(exe_dir() + "/models/conexo5.nnue")
-                   ? exe_dir() + "/models/conexo5.nnue"
-                   : ((preset_cnx4 || preset_cnx5) && file_exists(exe_dir() + "/models/conexo4.nnue")
-                          ? exe_dir() + "/models/conexo4.nnue"
-                          : (file_exists(exe_dir() + "/models/conexo3.nnue")
-                                 ? exe_dir() + "/models/conexo3.nnue"
-                                 : exe_dir() + "/models/value.nnue")));
+            : (preset_cnx6 && file_exists(exe_dir() + "/models/conexo6.nnue")
+                   ? exe_dir() + "/models/conexo6.nnue"
+                   : ((preset_cnx5 || preset_cnx6) && file_exists(exe_dir() + "/models/conexo5.nnue")
+                          ? exe_dir() + "/models/conexo5.nnue"
+                          : ((preset_cnx4 || preset_cnx5 || preset_cnx6) && file_exists(exe_dir() + "/models/conexo4.nnue")
+                                 ? exe_dir() + "/models/conexo4.nnue"
+                                 : (file_exists(exe_dir() + "/models/conexo3.nnue")
+                                        ? exe_dir() + "/models/conexo3.nnue"
+                                        : exe_dir() + "/models/value.nnue"))));
         load_net(net_path, false);
         if (arg_start < argc && std::string(argv[arg_start]) == "extract_v2") std::exit(policy::extract_v2());
         const std::string pol_v2 = exe_dir() + "/models/policy_v2.txt";
@@ -558,8 +565,8 @@ void uci_loop(int argc, char** argv) {
         Options.smart_time = true;
         Options.online_adapt = true;
         Options.search_v4 = true;
-        Options.search_v5 = (preset_cnx4 || preset_cnx5);
-        Options.search_v6 = preset_cnx5;
+        Options.search_v5 = (preset_cnx4 || preset_cnx5 || preset_cnx6);
+        Options.search_v6 = (preset_cnx5 || preset_cnx6);
     } else {
         load_net(!cli_eval.empty() ? cli_eval : (exe_dir() + "/models/value.nnue"), false);
         if (arg_start < argc && std::string(argv[arg_start]) == "extract") std::exit(policy::extract());

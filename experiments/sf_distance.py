@@ -32,7 +32,7 @@ def run_fastchess_ratio(engine: Path, sf: Path, base_s: float, inc_s: float, rat
     pgn = pgn_dir / f"sf_full_odds_{ratio:g}x.pgn"
     cmd = [
         str(FASTCHESS),
-        "-engine", f"cmd={engine}", "args=--cnx5", "name=Conexo_5", f"tc={c_tc}",
+        "-engine", f"cmd={engine}", "args=--cnx6", "name=Conexo_6", f"tc={c_tc}",
         "-engine", f"cmd={sf}", "name=Stockfish_16_Full", f"tc={s_tc}",
         "-each", f"option.Threads={threads}", f"option.Hash={hash_mb}",
         "-openings", f"file={BOOK}", "format=epd", "order=random",
@@ -62,7 +62,7 @@ def run_fastchess_ratio(engine: Path, sf: Path, base_s: float, inc_s: float, rat
             mr = re.search(r'\[Result "([^"]+)"\]', g)
             if not mw or not mr:
                 continue
-            cw = (mw.group(1) == "Conexo_5")
+            cw = (mw.group(1) == "Conexo_6")
             res = mr.group(1)
             if "forfeit" in g.lower() or "time" in (re.search(r"\{([^{}]+)\}\s+(?:1-0|0-1|1/2-1/2)", g) or [""])[0].lower():
                 tf += 1
@@ -119,7 +119,7 @@ def main():
         ))
 
     print("\n" + "=" * 78)
-    print(f"RESUMO — Distância Real: Conexo 5.0 ({args.base_tc}, T={args.threads}) vs Stockfish 16 PLENO")
+    print(f"RESUMO — Distância Real: Conexo 6.0 ({args.base_tc}, T={args.threads}) vs Stockfish 16 PLENO")
     print("=" * 78)
     print(f"{'Vantagem':>9s} | {'Relógio SF':>12s} | {'Placar (+ = -)':>16s} | {'%':>6s} | {'Elo local':>15s} | {'Gap est. SF pleno':>18s}")
     print("-" * 78)

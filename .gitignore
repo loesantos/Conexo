@@ -18,12 +18,15 @@ __pycache__/
 models/conexo2.nnue
 models/conexo3.nnue
 models/conexo4.nnue
+models/conexo5.nnue
 
-# Checkpoints pesados de treino, caches e logs locais
+# Checkpoints pesados de treino, caches, PGNs de SPRT massivo e logs locais
 experiments/*.pt
 experiments/*.npz
 experiments/*.bin
 experiments/*.offset
 experiments/*.log
+experiments/sprt_*.pgn
+experiments/sf_distance/
 experiments/policy_v2_cnx5.txt
 experiments/policy_multipv.txt
