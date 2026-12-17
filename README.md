@@ -82,6 +82,8 @@ Medições realizadas em CPU de laptop **Intel Core i5-1035G1** (4C/8T, AVX-512 
 | Conexo 5.0 (`SearchV5`) vs **Stockfish 16 (3000 Elo)** (100 partidas) | `30+0.3s` | **55.5 / 100** (`+34 =43 -23`, `+38 Elo` → ~3038) | [disputa_stockfish_20261209_1912](experiments/disputa_stockfish_20261209_1912/resumo.txt) |
 | Conexo 5.0 (`SearchV6 + SmartTime v2 + fix TT`) vs **Stockfish 16 (3000 Elo)** (100 partidas) | `30+0.3s` | **67.0 / 100** (`+44 =46 -10`, **`+123 Elo` → ~3123**) | [disputa_stockfish_20261211_1853](experiments/disputa_stockfish_20261211_1853/resumo.txt) |
 | **Conexo 6.0 (`CNX6` WDL)** vs **Conexo 5.0 (`CNX5`)** (1.120 partidas, UHO, 1T) | `5+0.05s` | **594.0 / 1.120** (`+367 =454 -299`, **`+21,1 ± 14,6 Elo`**, `LOS 99,78%`) | *SPRT `fastchess`* |
+| **Conexo 6.0 SPSA (`SearchParams` sintonizado)** vs **Conexo 6.0** (5.376 partidas, UHO, 1T) | `5+0.05s` | **2.749 / 5.376** (`+1463 =2572 -1341`, **`+7,9 ± 5,9 Elo`**, `LLR +2,95`, `LOS 99,55%`) | *SPRT `fastchess`* |
+| **Conexo 6.0 + Syzygy** vs **Stockfish 16 PLENO** (tempo igual, 32 partidas) | `30+0.3s` | **5.0 / 32** (`+0 =10 -22`, 15,6%, **`-293 Elo`** até SF 16 pleno) | [disputa_stockfish_20261216_1528](experiments/disputa_stockfish_20261216_1528/resumo.txt) |
 | Conexo 5.0 vs **Stockfish 16 PLENO** (4× vantagem de tempo, 20 partidas UHO, 1T) | `8+0.08` vs `2+0.02` | **4.0 / 20** (`+1 =6 -13`, distância estimada **~380–410 Elo** até SF 16 pleno) | [sf_distance.py](experiments/sf_distance.py) |
 
 ---
